@@ -179,6 +179,17 @@ Add the server to `~/Library/Application Support/Claude/claude_desktop_config.js
 }
 ```
 
+### Add the agent skill (optional)
+
+[`skills/wp-headless-mcp`](skills/wp-headless-mcp/SKILL.md) is an agent skill that teaches the AI when and how to use the server: getting oriented on a site, editing through draft copies, SEO reviews, content audits, and PWA development. Install it for all your Claude Code projects:
+
+```
+git clone https://github.com/aj-ua/wp-headless-mcp.git
+cp -r wp-headless-mcp/skills/wp-headless-mcp ~/.claude/skills/
+```
+
+Or copy it into a project's `.claude/skills/` folder. Other agents that support skills (`SKILL.md`) can use the same folder.
+
 ### Connect a PWA backend
 
 Run the server in HTTP mode and call it from the backend. Setup, security, and runnable Claude API examples: [docs/PWA_BACKEND.md](docs/PWA_BACKEND.md).
