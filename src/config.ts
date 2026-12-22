@@ -41,7 +41,7 @@ const MIN_TOKEN_LENGTH = 32;
 export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
   const wpUrl = env.WP_URL?.trim().replace(/\/+$/, '');
   if (!wpUrl) {
-    throw new Error('WP_URL is required (for example http://aj-ua.local).');
+    throw new Error('WP_URL is required (for example https://example.com).');
   }
 
   const profile = (env.MCP_PROFILE ?? 'public') as Profile;

@@ -1,0 +1,108 @@
+# Publishes a release to npm and the MCP Registry when a v* tag is pushed.
+# Both use short-lived GitHub OIDC logins, so no tokens are stored.
+name: Release
+
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: read
+
+concurrency:
+  group: release
+  cancel-in-progress: false
+
+jobs:
+  check:
+    runs-on: ubuntu-latest
+    timeout-minutes: 15
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Check that the tag is on main and matches every version field
+        run: |
+          set -euo pipefail
+          git merge-base --is-ancestor HEAD origin/main || { echo "::error::$GITHUB_REF_NAME is not on main"; exit 1; }
+          version="${GITHUB_REF_NAME#v}"
+          expect() {
+            [ "$2" = "$version" ] || { echo "::error::$1 has version '$2', but the tag is $GITHUB_REF_NAME"; exit 1; }
+          }
+          expect package.json "$(jq -r .version package.json)"
+          expect package-lock.json "$(jq -r .version package-lock.json)"
+          expect server.json "$(jq -r .version server.json)"
+          expect 'server.json (npm package)' "$(jq -r '.packages[0].version' server.json)"
+          expect src/server.ts "$(sed -nE "s/.*name: 'wp-headless-mcp', version: '([^']+)'.*/\1/p" src/server.ts)"
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          package-manager-cache: false
+
+      - run: npm ci
+      - run: npm run check
+
+  npm:
+    needs: check
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      id-token: write # npm trusted publishing
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
+        with:
+          node-version: 24
+          registry-url: https://registry.npmjs.org
+          package-manager-cache: false
+
+      # The check job already ran prepublishOnly's checks, so scripts stay off where publishing is possible.
+      - run: npm ci --ignore-scripts
+      - run: npm run build
+      - run: npm publish --access public --ignore-scripts
+
+  mcp-registry:
+    needs: npm
+    runs-on: ubuntu-latest
+    timeout-minutes: 25
+    permissions:
+      contents: read
+      id-token: write # MCP Registry login
+    env:
+      MCP_PUBLISHER_VERSION: v1.8.41
+      MCP_PUBLISHER_SHA256: 19c312e8ca959461cdcd66dd64439a0cbfba0ba0ad546faf9ab2b69d66955821
+    steps:
+      - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          persist-credentials: false
+
+      - name: Download and verify mcp-publisher
+        run: |
+          set -euo pipefail
+          archive=mcp-publisher_linux_amd64.tar.gz
+          curl -fsSL -o "$archive" "https://github.com/modelcontextprotocol/registry/releases/download/$MCP_PUBLISHER_VERSION/$archive"
+          echo "$MCP_PUBLISHER_SHA256  $archive" | sha256sum --check
+          tar xzf "$archive" mcp-publisher
+
+      # npm processes a new version for several minutes. Its version page appears before the
+      # download does, so wait for the download.
+      - name: Wait for the npm package
+        run: |
+          version="${GITHUB_REF_NAME#v}"
+          url="https://registry.npmjs.org/wp-headless-mcp/-/wp-headless-mcp-$version.tgz"
+          for _ in $(seq 1 80); do
+            curl -fsS -m 10 -o /dev/null "$url" && exit 0
+            sleep 15
+          done
+          echo "::error::npm did not serve $version within about 20 minutes. Re-run this job later."
+          exit 1
+
+      - run: ./mcp-publisher login github-oidc
+      - run: ./mcp-publisher publish
