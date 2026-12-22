@@ -7,6 +7,7 @@ import { downloadForUpload } from '../wp/media.js';
 import type { EditablePost, PostService } from '../wp/posts.js';
 import type { SiteModel } from '../wp/site-model.js';
 import type { WpPost } from '../wp/types.js';
+import { READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
 
 /** Statuses the editor tools may change. Anything else (publish, future, private) is live or scheduled. */
@@ -29,6 +30,20 @@ interface WpMedia {
   readonly media_type: string;
   readonly mime_type: string;
 }
+
+/** A media library item as listed by find_media. */
+interface WpMediaListItem extends WpMedia {
+  readonly date: string;
+  readonly title: { readonly rendered: string };
+  /** ID of the item the file is attached to, or null. */
+  readonly post: number | null;
+  readonly media_details?: { readonly width?: number; readonly height?: number };
+}
+
+const MEDIA_LIST_FIELDS = 'id,date,title,alt_text,media_type,mime_type,source_url,post,media_details';
+
+/** REST can't filter by alt text, so missing_alt reads this many images per page and filters them here. */
+const ALT_SCAN_PAGE_SIZE = 100;
 
 const termsInput = z
   .record(z.string(), z.array(z.string()))
@@ -280,6 +295,74 @@ export function registerEditorTools(
             title: decodeEntities(post.title.rendered) || '(no title)',
             modified: post.modified,
             edit_url: editUrl(siteUrl, post.id),
+          })),
+        });
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'find_media',
+    {
+      title: 'Find media library files',
+      description:
+        'Searches the media library, newest first, and returns IDs for featured_media or ACF image fields. ' +
+        'Use it before upload_media to reuse a file that is already there. The keyword matches title, caption, ' +
+        'description, and file name, not alt text. Set missing_alt to list images without alt text.',
+      inputSchema: {
+        search: z.string().min(1).optional().describe('Keyword filter'),
+        type: z
+          .enum(['image', 'video', 'audio', 'document'])
+          .optional()
+          .describe('File type; "document" covers PDFs, Office files, and archives. Omit for all types.'),
+        missing_alt: z
+          .boolean()
+          .default(false)
+          .describe(
+            `Only images without alt text. Each page then checks ${ALT_SCAN_PAGE_SIZE} images; per_page is ignored.`,
+          ),
+        per_page: z.number().int().min(1).max(50).default(20),
+        page: z.number().int().min(1).default(1),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ search, type, missing_alt, per_page, page }) => {
+      try {
+        if (missing_alt && type && type !== 'image') {
+          throw new Error('missing_alt only works for images: omit type or set it to "image".');
+        }
+        const mediaType = missing_alt ? 'image' : type === 'document' ? 'application' : type;
+        const res = await wp.get<WpMediaListItem[]>('wp/v2/media', {
+          search,
+          media_type: mediaType,
+          orderby: 'date',
+          order: 'desc',
+          per_page: missing_alt ? ALT_SCAN_PAGE_SIZE : per_page,
+          page,
+          _fields: MEDIA_LIST_FIELDS,
+        });
+        const files = missing_alt ? res.data.filter((media) => !media.alt_text.trim()) : res.data;
+
+        return jsonResult({
+          ...(missing_alt
+            ? { missing_alt_count: files.length, images_checked: res.data.length, images_total: res.total }
+            : { total: res.total }),
+          page,
+          total_pages: res.totalPages,
+          items: files.map((media) => ({
+            id: media.id,
+            title: decodeEntities(media.title.rendered),
+            url: media.source_url,
+            mime_type: media.mime_type,
+            ...(media.media_type === 'image' ? { alt_text: media.alt_text } : {}),
+            ...(media.media_details?.width && media.media_details.height
+              ? { width: media.media_details.width, height: media.media_details.height }
+              : {}),
+            uploaded: media.date.slice(0, 10),
+            ...(media.post ? { attached_to: media.post } : {}),
+            edit_url: editUrl(siteUrl, media.id),
           })),
         });
       } catch (error) {

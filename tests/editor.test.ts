@@ -44,11 +44,40 @@ const ITEMS: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** Media library items as the list endpoint returns them. */
+const MEDIA = [
+  {
+    id: 311,
+    date: '2026-03-04T10:00:00',
+    title: { rendered: 'Acme &amp; Co' },
+    alt_text: 'Acme home page',
+    media_type: 'image',
+    mime_type: 'image/png',
+    source_url: 'http://aj-ua.local/wp-content/uploads/acme.png',
+    post: 310,
+    media_details: { width: 1200, height: 800 },
+  },
+  {
+    id: 312,
+    date: '2026-03-03T10:00:00',
+    title: { rendered: 'Logo' },
+    alt_text: ' ',
+    media_type: 'image',
+    mime_type: 'image/png',
+    source_url: 'http://aj-ua.local/wp-content/uploads/logo.png',
+    post: null,
+    media_details: {},
+  },
+];
+
 let writes: Write[];
+let calls: ReturnType<typeof fakeWp>['calls'];
 let client: Client;
 
 async function connect(): Promise<Client> {
-  const { wp } = fakeWp(ITEMS);
+  const fake = fakeWp({ ...ITEMS, 'wp/v2/media': MEDIA });
+  const { wp } = fake;
+  calls = fake.calls;
   writes = [];
   const writer = Object.assign(Object.create(Object.getPrototypeOf(wp) as object) as object, wp, {
     post: (route: string, body: Record<string, unknown>) => {
@@ -146,5 +175,47 @@ describe('drafts can be edited', () => {
   it('updates ACF fields on a draft', async () => {
     await call('update_acf_fields', { post_type: 'project', id: 324, fields: { subtitle: 'New subtitle' } });
     expect(writes[0]).toEqual({ route: 'wp/v2/project/324', body: { acf: { subtitle: 'New subtitle' } } });
+  });
+});
+
+describe('find_media', () => {
+  it('searches the library and returns IDs with trimmed details', async () => {
+    const result = await call('find_media', { search: 'acme', type: 'document', per_page: 5, page: 2 });
+    expect(result.isError).toBe(false);
+    expect(calls.at(-1)).toMatchObject({
+      route: 'wp/v2/media',
+      query: { search: 'acme', media_type: 'application', per_page: 5, page: 2 },
+    });
+    const data = JSON.parse(result.text);
+    expect(data.total).toBe(2);
+    expect(data.items[0]).toEqual({
+      id: 311,
+      title: 'Acme & Co',
+      url: 'http://aj-ua.local/wp-content/uploads/acme.png',
+      mime_type: 'image/png',
+      alt_text: 'Acme home page',
+      width: 1200,
+      height: 800,
+      uploaded: '2026-03-04',
+      attached_to: 310,
+      edit_url: 'http://aj-ua.local/wp-admin/post.php?post=311&action=edit',
+    });
+    expect(data.items[1]).not.toHaveProperty('width');
+    expect(data.items[1]).not.toHaveProperty('attached_to');
+    expect(writes).toEqual([]);
+  });
+
+  it('lists only images without alt text, treating blank alt text as missing', async () => {
+    const result = await call('find_media', { missing_alt: true });
+    expect(calls.at(-1)!.query).toMatchObject({ media_type: 'image', per_page: 100 });
+    const data = JSON.parse(result.text) as { items: { id: number }[] };
+    expect(data).toMatchObject({ missing_alt_count: 1, images_checked: 2, images_total: 2 });
+    expect(data.items.map((item) => item.id)).toEqual([312]);
+  });
+
+  it('refuses missing_alt for other file types', async () => {
+    const result = await call('find_media', { missing_alt: true, type: 'video' });
+    expect(result.isError).toBe(true);
+    expect(calls).toEqual([]);
   });
 });
