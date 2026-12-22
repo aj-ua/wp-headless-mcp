@@ -302,6 +302,14 @@ Edit `.env` and set at least `WP_URL`. `npm start`, `npm run dev`, and `npm run 
 
 The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type checks use TypeScript 7 (installed as `typescript7`). TypeScript 6.0 is also installed, only for ESLint and the type-generator test, because `typescript-eslint` and TypeScript's JavaScript API don't support TypeScript 7 yet.
 
+### Releasing
+
+1. On a branch from `develop`, set the new version with `npm version <version> --no-git-tag-version`, then in `server.json` (both `version` fields) and `src/server.ts`.
+2. Merge it into `develop`, then open a PR from `develop` into `main` and merge it.
+3. Tag the merge commit on `main` as `v<version>` and push the tag.
+
+The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, runs `npm run check`, and publishes to npm and the MCP Registry. If one job fails, re-run only the failed jobs, because a published version can't be published again.
+
 ## Roadmap
 
 - Remove the TypeScript 6.0.3 copy once `typescript-eslint` supports TypeScript 7.
