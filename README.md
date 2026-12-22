@@ -144,7 +144,7 @@ The server is also listed in the [MCP Registry](https://registry.modelcontextpro
 ### Try it in the MCP Inspector
 
 ```
-npx @modelcontextprotocol/inspector -e WP_URL=http://aj-ua.local -- npx -y wp-headless-mcp
+npx @modelcontextprotocol/inspector -e WP_URL=https://example.com -- npx -y wp-headless-mcp
 ```
 
 The Inspector opens in the browser. Click Connect, then try the tools, resources, and prompts.
@@ -152,7 +152,7 @@ The Inspector opens in the browser. Click Connect, then try the tools, resources
 ### Connect Claude Code
 
 ```
-claude mcp add wp-headless-mcp -e WP_URL=http://aj-ua.local -- npx -y wp-headless-mcp
+claude mcp add wp-headless-mcp -e WP_URL=https://example.com -- npx -y wp-headless-mcp
 ```
 
 Add `-e MCP_PROFILE=editor -e WP_USER=... -e WP_APP_PASSWORD=...` for the editing tools.
@@ -168,7 +168,7 @@ Add the server to `~/Library/Application Support/Claude/claude_desktop_config.js
       "command": "npx",
       "args": ["-y", "wp-headless-mcp"],
       "env": {
-        "WP_URL": "http://aj-ua.local",
+        "WP_URL": "https://example.com",
         "MCP_PROFILE": "editor",
         "WP_USER": "mcp-editor",
         "WP_APP_PASSWORD": "<application password>",
@@ -200,7 +200,7 @@ All settings are environment variables. MCP clients pass them when they start th
 
 | Variable                        | Default     | Purpose                                                                                                                     |
 | ------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `WP_URL`                        | required    | Site base URL, for example `http://aj-ua.local`                                                                             |
+| `WP_URL`                        | required    | Site base URL, for example `https://example.com`                                                                            |
 | `WP_USER`                       | —           | Application Password user (editor and dev profiles)                                                                         |
 | `WP_APP_PASSWORD`               | —           | Application Password                                                                                                        |
 | `MCP_PROFILE`                   | `public`    | `public`, `editor`, or `dev`                                                                                                |
@@ -301,6 +301,14 @@ Edit `.env` and set at least `WP_URL`. `npm start`, `npm run dev`, and `npm run 
 | `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md)) |
 
 The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type checks use TypeScript 7 (installed as `typescript7`). TypeScript 6.0 is also installed, only for ESLint and the type-generator test, because `typescript-eslint` and TypeScript's JavaScript API don't support TypeScript 7 yet.
+
+### Releasing
+
+1. On a branch from `develop`, set the new version with `npm version <version> --no-git-tag-version`, then in `server.json` (both `version` fields) and `src/server.ts`.
+2. Merge it into `develop`, then open a PR from `develop` into `main` and merge it.
+3. Tag the merge commit on `main` as `v<version>` and push the tag.
+
+The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, runs `npm run check`, and publishes to npm and the MCP Registry. If one job fails, re-run only the failed jobs, because a published version can't be published again.
 
 ## Roadmap
 
