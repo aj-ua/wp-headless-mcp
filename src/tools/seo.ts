@@ -7,6 +7,7 @@ import type { SiteModel } from '../wp/site-model.js';
 import type { WpRendered } from '../wp/types.js';
 import { getInputs, READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
+import { getScanPage } from './scan.js';
 
 interface WpSeoPost {
   readonly id: number;
@@ -17,7 +18,6 @@ interface WpSeoPost {
 }
 
 const SEO_FIELDS = 'id,type,link,title,yoast_head_json';
-const SCAN_PAGE_SIZE = 100;
 
 const NO_YOAST_DATA =
   'No Yoast SEO data in the REST response. Check that Yoast SEO is active and that this post type is indexable in Yoast settings.';
@@ -158,7 +158,7 @@ export function registerSeoTools(server: McpServer, wp: WpClient, site: SiteMode
       description:
         'Scans published items and lists the ones with SEO problems: noindex, missing or too long titles, ' +
         'missing or badly sized meta descriptions, missing social images, and canonical mismatches. ' +
-        'Includes a count per issue type.',
+        'Includes a count per issue type. no_more_items lists post types that have no items on this page.',
       inputSchema: {
         post_type: z
           .string()
@@ -183,13 +183,19 @@ export function registerSeoTools(server: McpServer, wp: WpClient, site: SiteMode
         const counts: Record<string, number> = {};
         // Each issue's explanation is listed once; items carry only the codes.
         const descriptions: Record<string, string> = {};
+        // Post types that end before this page.
+        const noMoreItems: string[] = [];
         const items: { id: number; type: string; title: string; url: string; issues: string[] }[] = [];
         const scanned: Record<string, { scanned: number; total: number }> = {};
         let missingYoast = 0;
 
         for (const type of types) {
           const route = await site.postTypeRoute(type);
-          const res = await wp.get<WpSeoPost[]>(route, { per_page: SCAN_PAGE_SIZE, page, _fields: SEO_FIELDS });
+          const res = await getScanPage<WpSeoPost>(wp, route, page, { _fields: SEO_FIELDS });
+          if (!res) {
+            noMoreItems.push(type);
+            continue;
+          }
           scanned[type] = { scanned: res.data.length, total: res.total ?? res.data.length };
 
           for (const post of res.data) {
@@ -219,6 +225,7 @@ export function registerSeoTools(server: McpServer, wp: WpClient, site: SiteMode
 
         return jsonResult({
           scanned,
+          ...(noMoreItems.length > 0 ? { no_more_items: noMoreItems } : {}),
           items_with_issues: items.length,
           issue_counts: counts,
           issue_descriptions: descriptions,
