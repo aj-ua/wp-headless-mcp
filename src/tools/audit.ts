@@ -7,6 +7,7 @@ import type { YoastHeadJson } from '../wp/seo.js';
 import type { SiteModel } from '../wp/site-model.js';
 import type { WpEmbeddedMedia } from '../wp/types.js';
 import { jsonResult, toolError } from './result.js';
+import { getScanPage } from './scan.js';
 
 interface AuditPost {
   readonly id: number;
@@ -44,8 +45,6 @@ interface MenuNode {
   url: string;
   children: MenuNode[];
 }
-
-const PAGE_SIZE = 100;
 
 const DESCRIPTIONS: Readonly<Record<string, string>> = {
   missing_featured_image: 'No featured image. It is also the default social sharing image.',
@@ -96,7 +95,7 @@ export function registerAuditTools(server: McpServer, wp: WpClient, site: SiteMo
       description:
         'Scans items and lists content problems: missing featured image, missing alt text (featured and ACF images), ' +
         'missing excerpt (posts only), missing Yoast meta description, and content not updated in a while. ' +
-        'Returns counts per problem and the affected items.',
+        'Returns counts per problem and the affected items. no_more_items lists post types that have no items on this page.',
       inputSchema: {
         post_type: z.string().optional().describe('Post type slug to audit. Omit to audit every content type.'),
         stale_months: z
@@ -119,19 +118,23 @@ export function registerAuditTools(server: McpServer, wp: WpClient, site: SiteMo
 
         const counts: Record<string, number> = {};
         const scanned: Record<string, { scanned: number; total: number }> = {};
+        // Post types that end before this page.
+        const noMoreItems: string[] = [];
         const items: Record<string, unknown>[] = [];
 
         for (const type of types) {
           const route = await site.postTypeRoute(type);
-          const res = await wp.get<AuditPost[]>(route, {
+          const res = await getScanPage<AuditPost>(wp, route, page, {
             context: 'edit',
             status: include_drafts ? 'publish,draft,pending' : 'publish',
-            per_page: PAGE_SIZE,
-            page,
             _embed: 'wp:featuredmedia',
             acf_format: 'standard',
             _fields: 'id,type,status,link,modified,title,excerpt,featured_media,acf,yoast_head_json,_links,_embedded',
           });
+          if (!res) {
+            noMoreItems.push(type);
+            continue;
+          }
           scanned[type] = { scanned: res.data.length, total: res.total ?? res.data.length };
 
           for (const post of res.data) {
@@ -180,6 +183,7 @@ export function registerAuditTools(server: McpServer, wp: WpClient, site: SiteMo
 
         return jsonResult({
           scanned,
+          ...(noMoreItems.length > 0 ? { no_more_items: noMoreItems } : {}),
           items_with_issues: items.length,
           issue_counts: counts,
           issue_descriptions: Object.fromEntries(Object.keys(counts).map((code) => [code, DESCRIPTIONS[code]])),

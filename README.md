@@ -4,7 +4,7 @@ An MCP server that lets AI assistants read, and safely help edit, the content of
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, and Yoast SEO data) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 120 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 129 unit tests.
 
 ---
 
@@ -95,7 +95,7 @@ The server isn't tied to one website. Point it at any WordPress site that meets 
 | ACF             | Custom field values on any item, with labels and types from `acf-json`                                                              | All                        |
 | Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                   | All                        |
 | SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                               | All (when Yoast is active) |
-| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, upload media, list drafts                            | `editor`                   |
+| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find and upload media, list drafts                   | `editor`                   |
 | Audit           | Missing featured images, alt text, meta descriptions, excerpts, and stale content                                                   | `editor`                   |
 | Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                          | `dev`                      |
 | Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                             | All / `editor`             |
@@ -179,6 +179,17 @@ Add the server to `~/Library/Application Support/Claude/claude_desktop_config.js
 }
 ```
 
+### Add the agent skill (optional)
+
+[`skills/wp-headless-mcp`](skills/wp-headless-mcp/SKILL.md) is an agent skill that teaches the AI when and how to use the server: getting oriented on a site, editing through draft copies, SEO reviews, content audits, and PWA development. Install it for all your Claude Code projects:
+
+```
+git clone https://github.com/aj-ua/wp-headless-mcp.git
+cp -r wp-headless-mcp/skills/wp-headless-mcp ~/.claude/skills/
+```
+
+Or copy it into a project's `.claude/skills/` folder. Other agents that support skills (`SKILL.md`) can use the same folder.
+
 ### Connect a PWA backend
 
 Run the server in HTTP mode and call it from the backend. Setup, security, and runnable Claude API examples: [docs/PWA_BACKEND.md](docs/PWA_BACKEND.md).
@@ -230,6 +241,7 @@ All profiles:
 | `update_post`       | Change a draft or pending item; can submit it for review                    |
 | `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups |
 | `list_drafts`       | Drafts and pending items with edit links                                    |
+| `find_media`        | Search the media library for files to reuse, or images without alt text     |
 | `upload_media`      | Add an image or PDF from a public URL, with alt text                        |
 | `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content         |
 | `get_menu`          | Navigation menus as a tree (Administrators only)                            |

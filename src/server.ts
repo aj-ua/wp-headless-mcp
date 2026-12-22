@@ -41,7 +41,8 @@ function buildInstructions(
     config.profile === 'editor'
       ? `You are signed in as "${user?.name ?? 'unknown'}". Editing tools only create or change drafts and pending items; ` +
         'they never publish or delete. To change a published item, create_draft with copy_from, then share the ' +
-        'preview and edit links so a person can review and publish it. Use content_audit to find content to improve. '
+        'preview and edit links so a person can review and publish it. Use find_media to reuse an image from the media library before ' +
+        'uploading a new one, and content_audit to find content to improve. '
       : '';
   const devHint =
     config.profile === 'dev'
@@ -116,7 +117,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
   const canManageMenus = can(user, 'edit_theme_options');
 
   return () => {
-    const server = new McpServer({ name: 'wp-headless-mcp', version: '1.0.0' }, { instructions });
+    const server = new McpServer({ name: 'wp-headless-mcp', version: '1.0.1' }, { instructions });
 
     // Read tools: every profile.
     registerContentTools(server, wp, site, posts, acfSearch);
