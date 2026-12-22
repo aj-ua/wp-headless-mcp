@@ -1,0 +1,82 @@
+---
+name: wp-headless-mcp
+description: Work with a WordPress site's content through the wp-headless-mcp MCP server. Use when the user asks about what's on their WordPress site, wants to find, review, or draft posts, pages, or custom post types (projects, services, team members), check or fix Yoast SEO, audit content quality, inspect ACF fields, or build a headless front end or PWA on top of WordPress (content model, REST payloads, TypeScript types). Edits are always saved as drafts for a person to review.
+license: MIT
+---
+
+# WordPress content with wp-headless-mcp
+
+`wp-headless-mcp` is an MCP server that connects an agent to a WordPress site through the standard REST API. It reads pages, posts, custom post types, ACF fields, and Yoast SEO data, and in the editor profile it can create and change drafts. It never publishes or deletes anything.
+
+## 1. Check that the server is connected
+
+Look for the server's tools, such as `list_post_types` and `search_content`. If they aren't available, the server isn't connected yet. Show the user how to add it and let them run the command themselves:
+
+```
+claude mcp add wp-headless-mcp -e WP_URL=https://<your-site> -- npx -y wp-headless-mcp
+```
+
+For other clients (Claude Desktop, Cursor, and others), the server runs as `npx -y wp-headless-mcp` with settings passed as environment variables. See [reference/setup.md](reference/setup.md).
+
+Never ask the user to paste a password or Application Password into the chat. Credentials belong in the MCP client's configuration, which the user edits.
+
+## 2. Know which profile is active
+
+The server runs in one of three profiles. The tools you can see tell you which one:
+
+- **public**: read published content only. No editing tools.
+- **editor**: adds `create_draft`, `update_post`, `update_acf_fields`, `list_drafts`, `upload_media`, `content_audit`, and `get_menu`.
+- **dev**: adds `describe_content_model`, `get_acf_schema`, `sample_payload`, `generate_ts_types`, `check_site_requirements`, and `site_health`.
+
+If the user asks for something the current profile can't do (for example, editing in the public profile), explain which profile they need and that it requires a WordPress Application Password set in their client configuration.
+
+## 3. Get oriented first
+
+At the start of a task, call `list_post_types` to see what the site contains, and `get_company_info` if you need to know who runs the site. Custom post types get their own tools, such as `list_projects` and `get_project`.
+
+## 4. Common tasks
+
+### Answer questions about the site
+
+1. Use `search_content` for keywords. It returns WordPress search `results` plus `acf_matches` from ACF fields, so check both.
+2. Read the best matches in full with `get_post` (or `get_<type>` for a custom post type).
+3. Answer only from what the tools return, and cite each item's URL. If the site doesn't cover the question, say so instead of guessing.
+
+### Change content (editor profile)
+
+1. Find the item and read it in full first.
+2. Published items can't be changed directly. Use `create_draft` with `copy_from` set to the published item's ID. This copies the body, featured image, terms, and ACF fields into a new draft.
+3. Change the draft with `update_post`, and custom fields with `update_acf_fields`. ACF values are checked against the item's field groups, so call `get_acf_fields` first to see the field names and types.
+4. If the user wants it reviewed, set `status` to `pending` with `update_post`. That submits it for review; it doesn't publish.
+5. Finish by sharing the draft's preview and edit links, so a person can review and publish it in wp-admin. Never tell the user that content is live.
+
+For a new post, use `create_draft`. To match the site's tone, read two or three recent posts of the same type first.
+
+### Review SEO (sites with Yoast SEO)
+
+- One page: `get_seo_meta` with the item ID or URL. It returns the Yoast data plus detected issues.
+- Whole site: `find_seo_issues` for counts per issue type, then `get_seo_meta` on the worst items.
+- Propose concrete fixes: the exact new SEO title and meta description, and alt text for images.
+- The server can't change Yoast fields, so the user applies the SEO title and meta description in wp-admin. Content fixes (headings, body text, excerpt) can go into a draft copy in the editor profile.
+
+### Audit content quality (editor profile)
+
+`content_audit` finds missing featured images, missing alt text, missing descriptions and excerpts, and stale content. Group the results by severity and suggest which items to fix first.
+
+### Build a headless front end or PWA (dev profile)
+
+1. `describe_content_model` for the overview: post types, REST routes, taxonomies, and ACF groups.
+2. `get_acf_schema` for full field definitions.
+3. `generate_ts_types` for TypeScript interfaces of a post type, in `standard` or `light` ACF format. `light` matches the default REST response. `standard` matches `?acf_format=standard` and needs `ACF_JSON_PATH` set in the server configuration. Match the format the front end requests.
+4. `sample_payload` to see the raw REST JSON for a route.
+5. `check_site_requirements` and `site_health` to find setup problems, such as ACF groups hidden from REST or missing CORS headers for the PWA's origin.
+
+## 5. Rules
+
+- Never claim a change is published. Every edit is a draft or pending item until a person publishes it.
+- Don't try to work around the draft-only rule, for example by asking the user for higher permissions so you can publish.
+- Cite source URLs when you answer from site content.
+- Keep tool calls focused. List with filters and small page sizes before reading items in full.
+- If a tool returns an error about permissions or a missing plugin, explain it plainly and point to the fix in [reference/setup.md](reference/setup.md).
+
+Full tool, resource, and prompt reference: [reference/tools.md](reference/tools.md).
