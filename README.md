@@ -4,7 +4,7 @@ An MCP server that lets AI assistants read, and safely help edit, the content of
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, and Yoast SEO data) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 136 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 151 unit tests.
 
 ---
 
@@ -89,16 +89,16 @@ The server isn't tied to one website. Point it at any WordPress site that meets 
 
 ## What it offers
 
-| Area            | Capabilities                                                                                                                        | Profile                    |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Content         | Search across the site, including ACF fields; get or list posts, pages, and custom post types; categories and tags; Markdown output | All                        |
-| ACF             | Custom field values on any item, with labels and types from `acf-json`                                                              | All                        |
-| Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                   | All                        |
-| SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                               | All (when Yoast is active) |
-| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find, upload, and describe media, list drafts        | `editor`                   |
-| Audit           | Missing featured images, alt text, meta descriptions, excerpts, and stale content                                                   | `editor`                   |
-| Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                          | `dev`                      |
-| Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                             | All / `editor`             |
+| Area            | Capabilities                                                                                                                             | Profile                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Content         | Search across the site, including ACF fields; get or list posts, pages, and custom post types; categories and tags; Markdown output      | All                        |
+| ACF             | Custom field values on any item, with labels and types from `acf-json`                                                                   | All                        |
+| Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                        | All                        |
+| SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                                    | All (when Yoast is active) |
+| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find, upload, and describe media, list and compare drafts | `editor`                   |
+| Audit           | Missing featured images, alt text, meta descriptions, excerpts, and stale content                                                        | `editor`                   |
+| Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                               | `dev`                      |
+| Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                                  | All / `editor`             |
 
 ## Access profiles
 
@@ -241,6 +241,7 @@ All profiles:
 | `update_post`       | Change a draft or pending item; can submit it for review                    |
 | `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups |
 | `list_drafts`       | Drafts and pending items with edit links                                    |
+| `compare_draft`     | What a draft changes compared with its original, including ACF fields       |
 | `find_media`        | Search the media library for files to reuse, or images without alt text     |
 | `upload_media`      | Add an image or PDF from a public URL, with alt text                        |
 | `update_media`      | Set alt text, caption, or title on an existing file; live immediately       |

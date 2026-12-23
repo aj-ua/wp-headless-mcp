@@ -2,11 +2,12 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { AcfSchema } from '../wp/acf-schema.js';
 import type { WpClient } from '../wp/client.js';
+import { diffValues, type FieldChange } from '../wp/diff.js';
 import { decodeEntities } from '../wp/format.js';
 import { downloadForUpload } from '../wp/media.js';
 import type { EditablePost, PostService } from '../wp/posts.js';
 import type { SiteModel } from '../wp/site-model.js';
-import type { WpPost } from '../wp/types.js';
+import type { WpPost, WpTerm } from '../wp/types.js';
 import { READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
 
@@ -84,6 +85,46 @@ function assertEditable(post: EditablePost): void {
         `Use create_draft with copy_from: ${post.id} to make a draft copy for review.`,
     );
   }
+}
+
+/** Lists terms added to and removed from each taxonomy, by name. Term order doesn't matter. */
+async function diffTerms(
+  wp: WpClient,
+  site: SiteModel,
+  before: EditablePost['terms'],
+  after: EditablePost['terms'],
+): Promise<FieldChange[]> {
+  const taxonomies = await site.taxonomies();
+  const changes = await Promise.all(
+    Object.keys(after).map(async (field): Promise<FieldChange[]> => {
+      const oldIds = before[field] ?? [];
+      const newIds = after[field] ?? [];
+      const removed = oldIds.filter((id) => !newIds.includes(id));
+      const added = newIds.filter((id) => !oldIds.includes(id));
+      const tax = taxonomies.find((taxonomy) => taxonomy.rest_base === field);
+      if (!tax || removed.length + added.length === 0) {
+        return [];
+      }
+      const res = await wp.get<Pick<WpTerm, 'id' | 'name'>[]>(`${tax.rest_namespace}/${tax.rest_base}`, {
+        include: [...removed, ...added].join(','),
+        per_page: 100,
+        _fields: 'id,name',
+      });
+      const label = (id: number): string => {
+        const term = res.data.find((item) => item.id === id);
+        return term ? decodeEntities(term.name) : `#${id}`;
+      };
+      return [
+        {
+          field: `terms.${tax.slug}`,
+          change: 'changed',
+          removed_text: removed.map(label),
+          added_text: added.map(label),
+        },
+      ];
+    }),
+  );
+  return changes.flat();
 }
 
 /** Checks ACF field names against the field groups that apply to the item. */
@@ -306,6 +347,80 @@ export function registerEditorTools(
             modified: post.modified,
             edit_url: editUrl(siteUrl, post.id),
           })),
+        });
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'compare_draft',
+    {
+      title: 'Compare a draft with its original',
+      description:
+        'Shows what a draft or pending item changes compared with another item of the same post type, usually the ' +
+        'published one it was copied from: title, body, excerpt, template, featured image, terms, and ACF fields. ' +
+        'Long text lists only the changed paragraphs; repeater rows count from 0. Slug, parent, dates, and Yoast SEO ' +
+        "fields aren't compared. Publishing a draft copy creates a second item and doesn't replace the original, so " +
+        'use the result as the list of changes to apply to the original in wp-admin.',
+      inputSchema: {
+        post_type: z.string().default('post').describe('Post type slug of both items'),
+        draft_id: z.number().int().positive(),
+        original_id: z
+          .number()
+          .int()
+          .positive()
+          .describe("ID the draft was copied from (copied_from in create_draft's result). WordPress doesn't store it."),
+        max_chars: z
+          .number()
+          .int()
+          .min(500)
+          .max(50000)
+          .default(4000)
+          .describe('Maximum characters of removed and of added text per field'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ post_type, draft_id, original_id, max_chars }) => {
+      try {
+        if (draft_id === original_id) {
+          throw new Error('draft_id and original_id are the same item.');
+        }
+        const [draft, original] = await Promise.all([
+          posts.getForEdit(post_type, draft_id),
+          posts.getForEdit(post_type, original_id),
+        ]);
+        if (!EDITABLE_STATUSES.has(draft.status)) {
+          throw new Error(
+            `${draft.type} ${draft_id} is "${draft.status}", not a draft or pending item. Check that the IDs aren't swapped.`,
+          );
+        }
+
+        const compared = (post: EditablePost): Record<string, unknown> => ({
+          title: post.title,
+          content: post.content,
+          excerpt: post.excerpt,
+          template: post.template,
+          featured_media: post.featuredMedia,
+          acf: post.acf,
+        });
+        const changes = [
+          ...diffValues('', compared(original), compared(draft), max_chars),
+          ...(await diffTerms(wp, site, original.terms, draft.terms)),
+        ];
+
+        return jsonResult({
+          draft: { id: draft.id, status: draft.status, title: draft.title, edit_url: editUrl(siteUrl, draft.id) },
+          original: {
+            id: original.id,
+            status: original.status,
+            title: original.title,
+            url: original.link,
+            edit_url: editUrl(siteUrl, original.id),
+          },
+          change_count: changes.length,
+          changes,
         });
       } catch (error) {
         return toolError(error);

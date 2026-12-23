@@ -44,6 +44,31 @@ const ITEMS: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** Posts with categories, to compare terms by name. */
+const POSTS = {
+  'wp/v2/posts/10': {
+    ...ITEMS['wp/v2/project/310'],
+    id: 10,
+    type: 'post',
+    categories: [1, 2],
+    tags: [],
+    acf: [],
+  },
+  'wp/v2/posts/11': {
+    ...ITEMS['wp/v2/project/310'],
+    id: 11,
+    type: 'post',
+    status: 'pending',
+    categories: [3, 2],
+    tags: [],
+    acf: [],
+  },
+  'wp/v2/categories': [
+    { id: 1, name: 'News' },
+    { id: 3, name: 'Q&amp;A' },
+  ],
+};
+
 /** Media library items as the list endpoint returns them. */
 const MEDIA = [
   {
@@ -98,7 +123,7 @@ let calls: ReturnType<typeof fakeWp>['calls'];
 let client: Client;
 
 async function connect(): Promise<Client> {
-  const fake = fakeWp({ ...ITEMS, ...MEDIA_ITEMS, 'wp/v2/media': MEDIA });
+  const fake = fakeWp({ ...ITEMS, ...POSTS, ...MEDIA_ITEMS, 'wp/v2/media': MEDIA });
   const { wp } = fake;
   calls = fake.calls;
   writes = [];
@@ -281,5 +306,37 @@ describe('update_media', () => {
   ])('refuses %s', async (_label, args) => {
     expect((await call('update_media', args)).isError).toBe(true);
     expect(writes).toEqual([]);
+  });
+});
+
+describe('compare_draft', () => {
+  it('lists changed fields with the original as "before", and writes nothing', async () => {
+    const result = await call('compare_draft', { post_type: 'project', draft_id: 324, original_id: 310 });
+    expect(result.isError).toBe(false);
+    const data = JSON.parse(result.text);
+    expect(data).toMatchObject({ draft: { id: 324, status: 'draft' }, original: { id: 310, status: 'publish' } });
+    expect(data.changes).toEqual([
+      { field: 'title', change: 'changed', before: 'Acme', after: 'Acme (draft copy)' },
+      { field: 'acf.url', change: 'changed', before: 'https://acme.test', after: '' },
+      { field: 'acf.info', change: 'changed', removed_text: ['Info'], added_text: [] },
+    ]);
+    expect(data.change_count).toBe(3);
+    expect(writes).toEqual([]);
+  });
+
+  it('names the terms that were added and removed', async () => {
+    const result = await call('compare_draft', { draft_id: 11, original_id: 10 });
+    expect(JSON.parse(result.text).changes).toEqual([
+      { field: 'terms.category', change: 'changed', removed_text: ['News'], added_text: ['Q&A'] },
+    ]);
+  });
+
+  it.each([
+    ['swapped IDs', { draft_id: 310, original_id: 324 }, 'swapped'],
+    ['the same item twice', { draft_id: 324, original_id: 324 }, 'same item'],
+  ])('refuses %s', async (_label, ids, message) => {
+    const result = await call('compare_draft', { post_type: 'project', ...ids });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(message);
   });
 });

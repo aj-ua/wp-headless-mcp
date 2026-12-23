@@ -41,7 +41,7 @@ function buildInstructions(
     config.profile === 'editor'
       ? `You are signed in as "${user?.name ?? 'unknown'}". Post editing tools only create or change drafts and pending items; ` +
         'they never publish or delete. To change a published item, create_draft with copy_from, then share the ' +
-        'preview and edit links so a person can review and publish it. Use find_media to reuse an image from the media library before ' +
+        'preview and edit links so a person can review and publish it. compare_draft shows what a draft copy changes. Use find_media to reuse an image from the media library before ' +
         'uploading a new one, and content_audit to find content to improve. update_media sets alt text, captions, and ' +
         'titles on existing files; unlike post edits, those changes are live immediately, so tell the user. '
       : '';
