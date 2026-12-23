@@ -65,7 +65,7 @@ describe('profiles', () => {
   it('public: read tools only, and never signs in even with credentials set', async () => {
     const { tools, prompts } = await capabilities({ MCP_PROFILE: 'public', ...CREDENTIALS });
     expect(tools).toEqual(expect.arrayContaining(['search_content', 'get_post', 'list_projects', 'get_project']));
-    for (const tool of [...WRITE_TOOLS, ...DEV_TOOLS, 'content_audit', 'list_drafts', 'find_media']) {
+    for (const tool of [...WRITE_TOOLS, ...DEV_TOOLS, 'content_audit', 'list_drafts', 'find_media', 'compare_draft']) {
       expect(tools).not.toContain(tool);
     }
     expect(prompts.sort()).toEqual(['answer_visitor_question', 'seo_review']);
@@ -74,7 +74,9 @@ describe('profiles', () => {
 
   it('editor: adds draft-only editing tools and editor prompts, without menus for an Editor', async () => {
     const { tools, prompts } = await capabilities({ MCP_PROFILE: 'editor', ...CREDENTIALS });
-    expect(tools).toEqual(expect.arrayContaining([...WRITE_TOOLS, 'content_audit', 'list_drafts', 'find_media']));
+    expect(tools).toEqual(
+      expect.arrayContaining([...WRITE_TOOLS, 'content_audit', 'list_drafts', 'find_media', 'compare_draft']),
+    );
     expect(tools).not.toContain('get_menu');
     expect(prompts).toEqual(expect.arrayContaining(['write_blog_draft', 'weekly_content_report']));
   });
@@ -83,6 +85,7 @@ describe('profiles', () => {
     const { tools } = await capabilities({ MCP_PROFILE: 'dev', ...CREDENTIALS });
     expect(tools).toEqual(expect.arrayContaining(DEV_TOOLS));
     expect(tools).not.toContain('find_media');
+    expect(tools).not.toContain('compare_draft');
     for (const tool of WRITE_TOOLS) {
       expect(tools).not.toContain(tool);
     }

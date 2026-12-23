@@ -25,7 +25,7 @@ Never ask the user to paste a password or Application Password into the chat. Cr
 The server runs in one of three profiles. The tools you can see tell you which one:
 
 - **public**: read published content only. No editing tools.
-- **editor**: adds `create_draft`, `update_post`, `update_acf_fields`, `list_drafts`, `find_media`, `upload_media`, `update_media`, `content_audit`, and `get_menu`.
+- **editor**: adds `create_draft`, `update_post`, `update_acf_fields`, `list_drafts`, `compare_draft`, `find_media`, `upload_media`, `update_media`, `content_audit`, and `get_menu`.
 - **dev**: adds `describe_content_model`, `get_acf_schema`, `sample_payload`, `generate_ts_types`, `check_site_requirements`, and `site_health`.
 
 If the user asks for something the current profile can't do (for example, editing in the public profile), explain which profile they need and that it requires a WordPress Application Password set in their client configuration.
@@ -48,8 +48,9 @@ At the start of a task, call `list_post_types` to see what the site contains, an
 2. Published items can't be changed directly. Use `create_draft` with `copy_from` set to the published item's ID. This copies the body, featured image, terms, and ACF fields into a new draft.
 3. Change the draft with `update_post`, and custom fields with `update_acf_fields`. ACF values are checked against the item's field groups, so call `get_acf_fields` first to see the field names and types.
 4. For images, look in the media library with `find_media` first and use the file's ID. Use `upload_media` only when nothing there fits.
-5. If the user wants it reviewed, set `status` to `pending` with `update_post`. That submits it for review; it doesn't publish.
-6. Finish by sharing the draft's preview and edit links, so a person can review and publish it in wp-admin. Never tell the user that content is live.
+5. For a draft copy, call `compare_draft` with the draft and original IDs, and summarize what changed. Keep the original's ID from `create_draft`, because WordPress doesn't store it.
+6. If the user wants it reviewed, set `status` to `pending` with `update_post`. That submits it for review; it doesn't publish.
+7. Finish by sharing the draft's preview and edit links, so a person can review it in wp-admin. Publishing a draft copy creates a second item instead of replacing the original, so the reviewer should apply the listed changes to the original. Never tell the user that content is live.
 
 For a new post, use `create_draft`. To match the site's tone, read two or three recent posts of the same type first.
 
