@@ -9,6 +9,7 @@ import { registerContentTools } from './tools/content.js';
 import { registerCptTools, resolveCpts, withoutPostType, type ResolvedCpt } from './tools/cpt.js';
 import { registerDevTools } from './tools/dev.js';
 import { registerEditorTools } from './tools/editor.js';
+import { registerLinkTools } from './tools/links.js';
 import { registerSeoTools } from './tools/seo.js';
 import { registerSiteTools } from './tools/site.js';
 import { PRODUCT_POST_TYPE, registerWooTools } from './tools/woo.js';
@@ -47,7 +48,7 @@ function buildInstructions(
       ? `You are signed in as "${user?.name ?? 'unknown'}". Post editing tools only create or change drafts and pending items; ` +
         'they never publish or delete. To change a published item, create_draft with copy_from, then share the ' +
         'preview and edit links so a person can review and publish it. compare_draft shows what a draft copy changes. Use find_media to reuse an image from the media library before ' +
-        'uploading a new one, and content_audit to find content to improve. update_media sets alt text, captions, and ' +
+        'uploading a new one, and content_audit to find content to improve. check_links finds broken internal links. update_media sets alt text, captions, and ' +
         'titles on existing files; unlike post edits, those changes are live immediately, so tell the user. '
       : '';
   const devHint =
@@ -149,6 +150,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     if (config.profile === 'editor') {
       registerEditorTools(server, wp, site, posts, acfSchema, features.woocommerce);
       registerAuditTools(server, wp, site, features);
+      registerLinkTools(server, wp, site, canManageMenus);
       if (canManageMenus) {
         registerMenuTools(server, wp);
       }
