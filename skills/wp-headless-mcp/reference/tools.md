@@ -28,6 +28,7 @@ All profiles:
 | `list_drafts`       | Drafts and pending items with edit links                                    |
 | `find_media`        | Search the media library for files to reuse, or images without alt text     |
 | `upload_media`      | Add an image or PDF from a public URL, with alt text                        |
+| `update_media`      | Set alt text, caption, or title on an existing file; live immediately       |
 | `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content         |
 | `get_menu`          | Navigation menus as a tree (Administrators only)                            |
 

@@ -39,10 +39,11 @@ function buildInstructions(
     : '';
   const editorHint =
     config.profile === 'editor'
-      ? `You are signed in as "${user?.name ?? 'unknown'}". Editing tools only create or change drafts and pending items; ` +
+      ? `You are signed in as "${user?.name ?? 'unknown'}". Post editing tools only create or change drafts and pending items; ` +
         'they never publish or delete. To change a published item, create_draft with copy_from, then share the ' +
         'preview and edit links so a person can review and publish it. Use find_media to reuse an image from the media library before ' +
-        'uploading a new one, and content_audit to find content to improve. '
+        'uploading a new one, and content_audit to find content to improve. update_media sets alt text, captions, and ' +
+        'titles on existing files; unlike post edits, those changes are live immediately, so tell the user. '
       : '';
   const devHint =
     config.profile === 'dev'
@@ -128,7 +129,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
       registerSeoTools(server, wp, site);
     }
 
-    // Editing tools: editor profile only. They write drafts and never publish or delete.
+    // Editing tools: editor profile only. Posts are saved as drafts, media text is changed live, and nothing is published or deleted.
     if (config.profile === 'editor') {
       registerEditorTools(server, wp, site, posts, acfSchema);
       registerAuditTools(server, wp, site, features);

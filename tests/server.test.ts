@@ -51,7 +51,7 @@ async function capabilities(env: Record<string, string>): Promise<{ tools: strin
 }
 
 const CREDENTIALS = { WP_USER: 'mcp-editor', WP_APP_PASSWORD: 'abcd efgh' };
-const WRITE_TOOLS = ['create_draft', 'update_post', 'update_acf_fields', 'upload_media'];
+const WRITE_TOOLS = ['create_draft', 'update_post', 'update_acf_fields', 'upload_media', 'update_media'];
 const DEV_TOOLS = ['describe_content_model', 'generate_ts_types', 'sample_payload'];
 
 beforeEach(() => {

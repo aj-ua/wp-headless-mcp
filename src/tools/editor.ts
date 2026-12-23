@@ -40,10 +40,20 @@ interface WpMediaListItem extends WpMedia {
   readonly media_details?: { readonly width?: number; readonly height?: number };
 }
 
+/** A media library item in edit context, with the caption and title as stored. */
+interface EditableMedia extends WpMedia {
+  readonly title: { readonly raw?: string };
+  readonly caption: { readonly raw?: string };
+}
+
 const MEDIA_LIST_FIELDS = 'id,date,title,alt_text,media_type,mime_type,source_url,post,media_details';
 
 /** REST can't filter by alt text, so missing_alt reads this many images per page and filters them here. */
 const ALT_SCAN_PAGE_SIZE = 100;
+
+const MEDIA_EDIT_FIELDS = 'id,title,caption,alt_text,media_type,mime_type,source_url';
+
+const mediaText = z.string().trim().min(1).optional();
 
 const termsInput = z
   .record(z.string(), z.array(z.string()))
@@ -407,6 +417,72 @@ export function registerEditorTools(
           alt_text: media.alt_text,
           mime_type: media.mime_type,
           edit_url: editUrl(siteUrl, media.id),
+        });
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'update_media',
+    {
+      title: 'Update media alt text, caption, or title',
+      description:
+        'Sets alt text, caption, or title on a file already in the media library. Changes are LIVE immediately: ' +
+        'media has no draft state. Existing text is kept unless overwrite is true; ask the user before replacing it. ' +
+        'Featured images and ACF images use the new alt text everywhere; images already inserted in body HTML keep ' +
+        'their old one. Use find_media with missing_alt to find images to fix.',
+      inputSchema: {
+        id: z.number().int().positive().describe('Media ID (see find_media)'),
+        alt_text: mediaText.describe('Alt text describing the image, for accessibility and SEO. Images only.'),
+        caption: mediaText,
+        title: mediaText.describe('Title in the media library. WordPress sets one on upload, so this needs overwrite.'),
+        overwrite: z.boolean().default(false).describe('Replace existing text. Only set it when the user agreed.'),
+      },
+      annotations: { ...WRITE, destructiveHint: true, idempotentHint: true },
+    },
+    async ({ id, alt_text, caption, title, overwrite }) => {
+      try {
+        const requested = Object.entries({ alt_text, caption, title }).filter(
+          (entry): entry is [string, string] => entry[1] !== undefined,
+        );
+        if (requested.length === 0) {
+          throw new Error('Nothing to update: pass alt_text, caption, or title.');
+        }
+
+        const media = (
+          await wp.get<EditableMedia>(`wp/v2/media/${id}`, { context: 'edit', _fields: MEDIA_EDIT_FIELDS })
+        ).data;
+        if (alt_text !== undefined && !media.mime_type.startsWith('image/')) {
+          throw new Error(`Media ${id} is ${media.mime_type}, not an image, so it can't have alt text.`);
+        }
+
+        const current: Record<string, string> = {
+          alt_text: media.alt_text.trim(),
+          caption: (media.caption.raw ?? '').trim(),
+          title: (media.title.raw ?? '').trim(),
+        };
+        const changes = requested.filter(([field, value]) => current[field] !== value);
+        const replaced = changes.filter(([field]) => current[field] !== '');
+        if (replaced.length > 0 && !overwrite) {
+          throw new Error(
+            `Media ${id} already has ${replaced.map(([field]) => `${field} "${current[field]}"`).join(', ')}. ` +
+              'Nothing was changed. Set overwrite to true to replace it, if the user agrees.',
+          );
+        }
+        if (changes.length > 0) {
+          await wp.post<WpMedia>(`wp/v2/media/${id}`, Object.fromEntries(changes));
+        }
+
+        return jsonResult({
+          id,
+          url: media.source_url,
+          changed: Object.fromEntries(
+            changes.map(([field, value]) => [field, { before: current[field], after: value }]),
+          ),
+          ...(changes.length === 0 ? { note: 'The file already has these values.' } : {}),
+          edit_url: editUrl(siteUrl, id),
         });
       } catch (error) {
         return toolError(error);
