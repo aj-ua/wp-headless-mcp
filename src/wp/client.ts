@@ -1,4 +1,9 @@
 import type { Config } from '../config.js';
+import { requestError } from './request-error.js';
+
+const TIMEOUT_MS = 60_000;
+const UPLOAD_TIMEOUT_MS = 180_000;
+const PROBE_TIMEOUT_MS = 15_000;
 
 export type QueryValue = string | number | boolean | undefined;
 
@@ -13,6 +18,8 @@ export class WpApiError extends Error {
     message: string,
     public readonly status: number,
     public readonly code: string | undefined,
+    /** Set when the site address redirected to another origin, which drops the login. */
+    public readonly redirectedTo?: string,
   ) {
     super(message);
     this.name = 'WpApiError';
@@ -73,32 +80,50 @@ export class WpClient {
   /** JSON POST, used by WordPress for both creating and updating items. Never cached. */
   public async post<T>(route: string, body: Record<string, unknown>): Promise<WpResponse<T>> {
     this.requireAuth();
-    const response = await fetch(this.buildUrl(route, {}), {
-      method: 'POST',
-      headers: { ...this.headers(), 'Content-Type': 'application/json' },
-      body: JSON.stringify(body),
-    });
-    const result = await this.parse<T>(response);
-    this.invalidate();
-    return result;
+    return this.write<T>(route, TIMEOUT_MS, { 'Content-Type': 'application/json' }, JSON.stringify(body));
   }
 
   /** Uploads a file to the media library (POST /wp/v2/media with the raw file body). */
   public async upload<T>(bytes: ArrayBuffer, filename: string, contentType: string): Promise<WpResponse<T>> {
     this.requireAuth();
     const safeName = filename.replace(/["\\\r\n]/g, '_');
-    const response = await fetch(this.buildUrl('wp/v2/media', {}), {
-      method: 'POST',
-      headers: {
-        ...this.headers(),
-        'Content-Type': contentType,
-        'Content-Disposition': `attachment; filename="${safeName}"`,
-      },
-      body: bytes,
-    });
-    const result = await this.parse<T>(response);
-    this.invalidate();
-    return result;
+    return this.write<T>(
+      'wp/v2/media',
+      UPLOAD_TIMEOUT_MS,
+      { 'Content-Type': contentType, 'Content-Disposition': `attachment; filename="${safeName}"` },
+      bytes,
+    );
+  }
+
+  private async write<T>(
+    route: string,
+    timeoutMs: number,
+    headers: Record<string, string>,
+    body: string | ArrayBuffer,
+  ): Promise<WpResponse<T>> {
+    try {
+      return await this.request<T>(
+        this.buildUrl(route, {}),
+        { method: 'POST', headers: { ...this.headers(), ...headers }, body },
+        timeoutMs,
+      );
+    } finally {
+      // Also after a failure: a write that timed out may still have been saved.
+      this.invalidate();
+    }
+  }
+
+  /** Sends a request with a time limit, and explains network problems. */
+  private async request<T>(url: string, init: RequestInit, timeoutMs: number): Promise<WpResponse<T>> {
+    let response: Response;
+    let text: string;
+    try {
+      response = await fetch(url, { ...init, signal: AbortSignal.timeout(timeoutMs) });
+      text = await response.text();
+    } catch (error) {
+      throw requestError(error, this.config.wpUrl, timeoutMs, init.method === 'POST');
+    }
+    return this.parse<T>(response, text);
   }
 
   /**
@@ -110,8 +135,12 @@ export class WpClient {
     headers: Record<string, string> = {},
   ): Promise<{ status: number; headers: Headers; text: string }> {
     const url = new URL(path.replace(/^\/*/, '/'), `${this.config.wpUrl}/`);
-    const response = await fetch(url, { headers, signal: AbortSignal.timeout(15_000) });
-    return { status: response.status, headers: response.headers, text: await response.text() };
+    try {
+      const response = await fetch(url, { headers, signal: AbortSignal.timeout(PROBE_TIMEOUT_MS) });
+      return { status: response.status, headers: response.headers, text: await response.text() };
+    } catch (error) {
+      throw requestError(error, this.config.wpUrl, PROBE_TIMEOUT_MS);
+    }
   }
 
   /** Writes can change any list or item, so cached reads are dropped. */
@@ -140,8 +169,7 @@ export class WpClient {
     }
 
     const startedAt = this.generation;
-    const response = await fetch(url, { method, headers: this.headers() });
-    const result = await this.parse<T>(response);
+    const result = await this.request<T>(url, { method, headers: this.headers() }, TIMEOUT_MS);
 
     // Skip caching if a write happened while this read was in flight; the result may be stale.
     if (this.config.cacheTtlSeconds > 0 && startedAt === this.generation) {
@@ -169,12 +197,28 @@ export class WpClient {
     return headers;
   }
 
-  private async parse<T>(response: Response): Promise<WpResponse<T>> {
-    const body: unknown = await response.json().catch(() => undefined);
+  private parse<T>(response: Response, text: string): WpResponse<T> {
+    let body: unknown;
+    try {
+      body = JSON.parse(text);
+    } catch {
+      throw new WpApiError(
+        `${this.config.wpUrl} answered with HTTP ${response.status} and no REST API data. Check that the site address ` +
+          'is right and is a WordPress site, and that a security plugin or firewall is not blocking the REST API (/wp-json/).',
+        response.status,
+        undefined,
+        this.redirectOrigin(response),
+      );
+    }
 
     if (!response.ok) {
       const error = (body ?? {}) as { message?: string; code?: string };
-      throw new WpApiError(error.message ?? `WordPress returned HTTP ${response.status}.`, response.status, error.code);
+      throw new WpApiError(
+        error.message ?? `WordPress returned HTTP ${response.status}.`,
+        response.status,
+        error.code,
+        this.redirectOrigin(response),
+      );
     }
 
     const total = response.headers.get('X-WP-Total');
@@ -185,5 +229,14 @@ export class WpClient {
       total: total === null ? undefined : Number(total),
       totalPages: totalPages === null ? undefined : Number(totalPages),
     };
+  }
+
+  /** The other origin a request ended up on, e.g. https:// or www. when the address was typed without it. */
+  private redirectOrigin(response: Response): string | undefined {
+    if (!response.redirected) {
+      return undefined;
+    }
+    const { origin } = new URL(response.url);
+    return origin === new URL(this.config.wpUrl).origin ? undefined : origin;
   }
 }
