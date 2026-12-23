@@ -7,7 +7,7 @@ import { AcfSchema } from '../src/wp/acf-schema.js';
 import type { WpClient } from '../src/wp/client.js';
 import { PostService } from '../src/wp/posts.js';
 import { SiteModel } from '../src/wp/site-model.js';
-import { ACF_JSON_DIR, fakeWp } from './helpers.js';
+import { ACF_JSON_DIR, fakeWp, PRODUCT_TYPE, TYPES } from './helpers.js';
 
 interface Write {
   route: string;
@@ -122,8 +122,14 @@ let writes: Write[];
 let calls: ReturnType<typeof fakeWp>['calls'];
 let client: Client;
 
-async function connect(): Promise<Client> {
-  const fake = fakeWp({ ...ITEMS, ...POSTS, ...MEDIA_ITEMS, 'wp/v2/media': MEDIA });
+async function connect(hasShop = false): Promise<Client> {
+  const fake = fakeWp({
+    'wp/v2/types': { ...TYPES, product: PRODUCT_TYPE },
+    ...ITEMS,
+    ...POSTS,
+    ...MEDIA_ITEMS,
+    'wp/v2/media': MEDIA,
+  });
   const { wp } = fake;
   calls = fake.calls;
   writes = [];
@@ -133,7 +139,7 @@ async function connect(): Promise<Client> {
       return Promise.resolve({
         data: {
           id: 999,
-          type: 'project',
+          type: route.split('/')[2] ?? 'project',
           status: body.status ?? 'draft',
           link: '',
           title: { raw: body.title ?? 'x', rendered: '' },
@@ -146,7 +152,14 @@ async function connect(): Promise<Client> {
 
   const site = new SiteModel(writer);
   const server = new McpServer({ name: 'test', version: '0' });
-  registerEditorTools(server, writer, site, new PostService(writer, site), new AcfSchema(writer, site, ACF_JSON_DIR));
+  registerEditorTools(
+    server,
+    writer,
+    site,
+    new PostService(writer, site),
+    new AcfSchema(writer, site, ACF_JSON_DIR),
+    hasShop,
+  );
 
   const [clientSide, serverSide] = InMemoryTransport.createLinkedPair();
   await server.connect(serverSide);
@@ -338,5 +351,21 @@ describe('compare_draft', () => {
     const result = await call('compare_draft', { post_type: 'project', ...ids });
     expect(result.isError).toBe(true);
     expect(result.text).toContain(message);
+  });
+});
+
+describe('WooCommerce products', () => {
+  const draft = { post_type: 'product', title: 'Mug' };
+
+  it('says that shop data is not part of a product draft', async () => {
+    client = await connect(true);
+    expect(JSON.parse((await call('create_draft', draft)).text).product_note).toContain('Prices, stock');
+    expect(JSON.parse((await call('create_draft', { ...draft, post_type: 'project' })).text)).not.toHaveProperty(
+      'product_note',
+    );
+  });
+
+  it('adds no note for a "product" post type without WooCommerce', async () => {
+    expect(JSON.parse((await call('create_draft', draft)).text)).not.toHaveProperty('product_note');
   });
 });

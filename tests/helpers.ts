@@ -55,6 +55,17 @@ export const TYPES = {
   },
 };
 
+/** WooCommerce's product type, for tests of sites with a shop. */
+export const PRODUCT_TYPE = {
+  slug: 'product',
+  name: 'Products',
+  description: '',
+  hierarchical: false,
+  taxonomies: ['product_cat', 'product_tag'],
+  rest_base: 'product',
+  rest_namespace: 'wp/v2',
+};
+
 export const TAXONOMIES = {
   category: {
     slug: 'category',

@@ -2,7 +2,7 @@ import { Client } from '@modelcontextprotocol/sdk/client/index.js';
 import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createServerFactory } from '../src/server.js';
-import { TAXONOMIES, TYPES, testConfig } from './helpers.js';
+import { PRODUCT_TYPE, TAXONOMIES, TYPES, testConfig } from './helpers.js';
 
 const EDITOR = {
   id: 3,
@@ -14,7 +14,7 @@ const EDITOR = {
 let authHeaders: (string | undefined)[];
 
 /** Answers the startup requests createServerFactory makes, by URL path. */
-function stubWordPress(namespaces: string[]): void {
+function stubWordPress(namespaces: string[], types: Record<string, unknown> = TYPES): void {
   authHeaders = [];
   vi.stubGlobal(
     'fetch',
@@ -23,7 +23,7 @@ function stubWordPress(namespaces: string[]): void {
       const path = new URL(String(input)).pathname;
       const body: Record<string, unknown> = {
         '/wp-json/': { name: 'AJ Digital Solutions', namespaces },
-        '/wp-json/wp/v2/types': TYPES,
+        '/wp-json/wp/v2/types': types,
         '/wp-json/wp/v2/taxonomies': TAXONOMIES,
         '/wp-json/wp/v2/users/me': EDITOR,
       };
@@ -102,6 +102,17 @@ describe('optional tools', () => {
     const { tools, prompts } = await capabilities({});
     expect(tools).not.toContain('get_seo_meta');
     expect(prompts).not.toContain('seo_review');
+  });
+
+  it('offers one set of product tools with WooCommerce, even when CPT tools are off', async () => {
+    const types = { ...TYPES, product: PRODUCT_TYPE };
+    stubWordPress(['wp/v2', 'wc/store/v1'], types);
+    const count = (tools: string[]): number =>
+      tools.filter((tool) => /^(list_products|get_product)$/.test(tool)).length;
+    expect(count((await capabilities({ MCP_PROFILE: 'public' })).tools)).toBe(2);
+    expect(count((await capabilities({ MCP_CPTS: 'none' })).tools)).toBe(2);
+    stubWordPress(['wp/v2']);
+    expect(count((await capabilities({})).tools)).toBe(0);
   });
 
   it('names CPT tools from MCP_CPTS, or leaves them out', async () => {

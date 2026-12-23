@@ -1,22 +1,24 @@
 # Tools, resources, and prompts
 
-Which tools appear depends on the profile (`public`, `editor`, or `dev`) and on the site: custom post type tools are generated per type, and SEO tools only appear when the site runs Yoast SEO.
+Which tools appear depends on the profile (`public`, `editor`, or `dev`) and on the site: custom post type tools are generated per type, and SEO tools only appear when the site runs Yoast SEO, and shop tools when it runs WooCommerce.
 
 ## Tools
 
 All profiles:
 
-| Tool                         | What it does                                                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `list_post_types`            | Content types with published counts and taxonomies                                 |
-| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields |
-| `list_posts` / `get_post`    | List or read any post type; body as Markdown, ACF fields, featured image, terms    |
-| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`      |
-| `list_terms`                 | Categories, tags, and custom taxonomy terms                                        |
-| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                         |
-| `get_company_info`           | Site, organization, social profiles, and home page text                            |
-| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                         |
-| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                              |
+| Tool                         | What it does                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `list_post_types`            | Content types with published counts and taxonomies                                      |
+| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields      |
+| `list_posts` / `get_post`    | List or read any post type; body as Markdown, ACF fields, featured image, terms         |
+| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`           |
+| `list_terms`                 | Categories, tags, and custom taxonomy terms                                             |
+| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                              |
+| `get_company_info`           | Site, organization, social profiles, and home page text                                 |
+| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                              |
+| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                                   |
+| `list_products`              | Shop products by keyword, category, attribute, price, sale, or stock (WooCommerce only) |
+| `get_product`                | One product with price, stock, attributes, and variations (WooCommerce only)            |
 
 `editor` profile:
 
