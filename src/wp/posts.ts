@@ -1,4 +1,5 @@
 import { WpApiError, type WpClient } from './client.js';
+import { isSameSite, linkKey } from './links.js';
 import { collectRelatedRefs, toDetail, toSummary, type PostSummary } from './shape.js';
 import type { SiteModel } from './site-model.js';
 import type { WpPost, WpTerm } from './types.js';
@@ -55,6 +56,70 @@ export interface EditablePost {
   readonly acf: Record<string, unknown>;
   /** Term IDs keyed by taxonomy REST field, e.g. { categories: [3] }. */
   readonly terms: Record<string, number[]>;
+}
+
+/** Item ID in addresses that carry one: /?p=12, /?page_id=12, previews, and wp-admin edit links. */
+function idInUrl(url: URL): number | undefined {
+  const params = url.pathname.endsWith('/wp-admin/post.php') ? ['post'] : ['p', 'page_id', 'preview_id'];
+  const value = params.map((name) => url.searchParams.get(name)).find((param) => param !== null);
+  return value && /^[1-9]\d*$/.test(value) ? Number(value) : undefined;
+}
+
+/**
+ * Finds the item behind an address on the site, whatever its post type. Permalinks are matched in full,
+ * not only by slug. Drafts are found by ID, and only when the signed-in user may read them.
+ */
+export async function findPostByUrl<T extends { readonly link: string }>(
+  wp: WpClient,
+  site: SiteModel,
+  address: string,
+  fields: string,
+): Promise<T | undefined> {
+  const url = new URL(address);
+  const siteUrl = new URL(wp.siteUrl);
+  const types = await site.postTypes();
+
+  const id = isSameSite(url, siteUrl) ? idInUrl(url) : undefined;
+  if (id !== undefined) {
+    for (const type of types) {
+      try {
+        return (await wp.get<T>(`${type.rest_namespace}/${type.rest_base}/${id}`, { _fields: fields })).data;
+      } catch (error) {
+        // 404: another post type. 401 and 403: not public, which is reported like a missing item.
+        if (!(error instanceof WpApiError && [401, 403, 404].includes(error.status))) {
+          throw error;
+        }
+      }
+    }
+    return undefined;
+  }
+
+  const wanted = linkKey(url, false);
+  const isHome = wanted === linkKey(siteUrl);
+  const slug = url.pathname.split('/').filter(Boolean).pop();
+  if (!isHome && !slug) {
+    return undefined;
+  }
+  // A static home page has a slug that its address doesn't show, so it's looked up among the pages.
+  for (const type of isHome ? types.filter((item) => item.slug === 'page') : types) {
+    const res = await wp.get<T[]>(`${type.rest_namespace}/${type.rest_base}`, {
+      ...(isHome ? { per_page: 100 } : { slug: safeDecode(slug!) }),
+      _fields: fields,
+    });
+    const match = res.data.find((post) => linkKey(new URL(post.link), false) === wanted);
+    if (match) {
+      return match;
+    }
+  }
+  return undefined;
+}
+
+function safeDecode(value: string): string {
+  try {
+    return decodeURIComponent(value);
+  } catch {
+    return value;
+  }
 }
 
 /** Accepts "2024-05-01" or a full ISO 8601 datetime, as WordPress expects. */
@@ -155,6 +220,21 @@ export class PostService {
     const detail = toDetail(post, options.maxChars, options.includeAcf);
     await this.addRelatedUrls(detail);
     return detail;
+  }
+
+  /** Reads the item behind an address on the site, whatever its post type. */
+  public async getByUrl(
+    url: string,
+    options: Pick<GetPostOptions, 'includeAcf' | 'maxChars'>,
+  ): Promise<Record<string, unknown>> {
+    const found = await findPostByUrl<Pick<WpPost, 'id' | 'type' | 'link'>>(this.wp, this.site, url, 'id,type,link');
+    if (!found) {
+      throw new Error(
+        `No item found at ${url}. It may be an archive, a deleted page, or an address on another site. ` +
+          'Use search_content to find it by keyword.',
+      );
+    }
+    return this.get({ postType: found.type, id: found.id, ...options });
   }
 
   /**

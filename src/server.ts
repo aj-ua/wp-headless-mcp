@@ -68,7 +68,7 @@ function buildInstructions(
     'Start with list_post_types to see what the site contains, and get_company_info for who runs it. ' +
     cptHint +
     'Use search_content to find items by keyword, list_posts to browse any post type, ' +
-    'list_terms for categories and tags, get_post to read one item in full, ' +
+    'list_terms for categories and tags, get_post to read one item in full (it also takes a URL), ' +
     'and get_acf_fields to see what each custom field means. ' +
     seoHint +
     shopHint +
@@ -134,7 +134,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     const server = new McpServer({ name: 'wp-headless-mcp', version: '1.0.4' }, { instructions });
 
     // Read tools: every profile.
-    registerContentTools(server, wp, site, posts, acfSearch);
+    registerContentTools(server, wp, site, posts, acfSearch, features.woocommerce);
     registerCptTools(server, posts, cpts);
     registerAcfTools(server, posts, acfSchema);
     registerSiteTools(server, company);

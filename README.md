@@ -4,7 +4,7 @@ An MCP server that lets AI assistants read, and safely help edit, the content of
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, Yoast SEO data, and the WooCommerce catalog) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 201 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 215 unit tests.
 
 ---
 
@@ -223,19 +223,19 @@ All settings are environment variables. MCP clients pass them when they start th
 
 All profiles:
 
-| Tool                         | What it does                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| `list_post_types`            | Content types with published counts and taxonomies                                      |
-| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields      |
-| `list_posts` / `get_post`    | List or read any post type; body as Markdown, ACF fields, featured image, terms         |
-| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`           |
-| `list_terms`                 | Categories, tags, and custom taxonomy terms                                             |
-| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                              |
-| `get_company_info`           | Site, organization, social profiles, and home page text                                 |
-| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                              |
-| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                                   |
-| `list_products`              | Shop products by keyword, category, attribute, price, sale, or stock (WooCommerce only) |
-| `get_product`                | One product with price, stock, attributes, and variations (WooCommerce only)            |
+| Tool                         | What it does                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `list_post_types`            | Content types with published counts and taxonomies                                                 |
+| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields                 |
+| `list_posts` / `get_post`    | List or read any post type, or read an item by its URL; body as Markdown, ACF fields, image, terms |
+| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`                      |
+| `list_terms`                 | Categories, tags, and custom taxonomy terms                                                        |
+| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                                         |
+| `get_company_info`           | Site, organization, social profiles, and home page text                                            |
+| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                                         |
+| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                                              |
+| `list_products`              | Shop products by keyword, category, attribute, price, sale, or stock (WooCommerce only)            |
+| `get_product`                | One product with price, stock, attributes, and variations (WooCommerce only)                       |
 
 `editor` profile:
 

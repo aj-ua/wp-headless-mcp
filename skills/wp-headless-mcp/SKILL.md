@@ -39,7 +39,7 @@ At the start of a task, call `list_post_types` to see what the site contains, an
 ### Answer questions about the site
 
 1. Use `search_content` for keywords. It returns WordPress search `results` plus `acf_matches` from ACF fields, so check both.
-2. Read the best matches in full with `get_post` (or `get_<type>` for a custom post type).
+2. Read the best matches in full with `get_post` (or `get_<type>` for a custom post type). When the user gives a link, pass it to `get_post` as `url`.
 3. Answer only from what the tools return, and cite each item's URL. If the site doesn't cover the question, say so instead of guessing.
 
 ### Answer shop questions (sites with WooCommerce)
