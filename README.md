@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="https://plugins.aj-ua.com/headless-mcp/docs/">Documentation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-you-can-ask">What you can ask</a> ·
   <a href="#access-profiles">Access profiles</a> ·
@@ -32,6 +33,8 @@
 - **Safe by default.** Post and page edits are only ever saved as drafts or pending items. It never publishes or deletes anything.
 - **Answers with sources.** Results include page addresses, so the AI can link to where the information came from.
 - **Adapts to the site.** It finds your content types by itself, and shows SEO and shop tools only when the site has them.
+
+See the [product page](https://plugins.aj-ua.com/headless-mcp/) for an overview, or the [documentation](https://plugins.aj-ua.com/headless-mcp/docs/) for step-by-step setup and troubleshooting.
 
 ## Quick start
 
@@ -57,7 +60,7 @@ Add `-e MCP_PROFILE=editor -e WP_USER=... -e WP_APP_PASSWORD=...` for the editin
 
 ### Other clients, or several sites
 
-This needs Node.js 22 or newer. Add one entry per site to the client's MCP configuration. In Claude Desktop on macOS, that's `~/Library/Application Support/Claude/claude_desktop_config.json`.
+This needs Node.js 24 or newer. Add one entry per site to the client's MCP configuration. In Claude Desktop on macOS, that's `~/Library/Application Support/Claude/claude_desktop_config.json`.
 
 <details>
 <summary><strong>Show the configuration</strong></summary>
@@ -201,6 +204,8 @@ WordPress's own user roles still apply: the AI can only do what the signed-in us
 | `wp://post/{type}/{id}` | One item as Markdown, including ACF fields                               |
 | `wp://page/{slug}`      | One page as Markdown, including ACF fields                               |
 
+Listings show the 20 newest items per content type and up to 50 pages. Content the site refuses to list is left out, and the reason goes to the server log.
+
 **Prompts**
 
 | Prompt                    | Profile          | What it does                                              |
@@ -332,7 +337,7 @@ The tag starts [`release.yml`](.github/workflows/release.yml), which checks the 
 <details>
 <summary><strong>Tech stack and roadmap</strong></summary>
 
-- TypeScript on Node.js 22
+- TypeScript on Node.js 26
 - [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) and `zod`
 - `turndown` for HTML to Markdown
 - WordPress REST API (core, ACF, Yoast) and the WooCommerce Store API

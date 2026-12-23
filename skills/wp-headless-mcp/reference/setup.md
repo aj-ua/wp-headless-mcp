@@ -4,7 +4,7 @@ The user sets everything up in their MCP client's configuration. Show them the s
 
 ## Add the server to a client
 
-Requirements: Node.js 22 or newer, and a WordPress site whose REST API is reachable.
+Requirements: Node.js 24 or newer, and a WordPress site whose REST API is reachable.
 
 Claude Desktop, one-click: download [`wp-headless-mcp.mcpb`](https://github.com/aj-ua/wp-headless-mcp/releases/latest/download/wp-headless-mcp.mcpb), open it with Claude Desktop, and fill in the form. It includes everything, so Node.js isn't needed. One install connects to one site.
 
@@ -54,7 +54,7 @@ The server also has an HTTP mode for PWA backends. See the project README.
 ## Create an Application Password (editor and dev profiles)
 
 1. In wp-admin, go to Users → Profile (ideally for a dedicated user with the Editor role).
-2. Under Application Passwords, enter a name such as "MCP" and click Add New Application Password.
+2. Under Application Passwords, enter a name such as "MCP" and click Add Application Password.
 3. Copy the password into the client configuration as `WP_APP_PASSWORD`, with the user's login name as `WP_USER`.
 
 WordPress roles still apply: the server can only do what that user is allowed to do. Menus (`get_menu`) need an Administrator.
@@ -71,7 +71,7 @@ In the dev profile, `check_site_requirements` checks these.
 ## Common problems
 
 - **Only a `setup_help` tool:** the server started, but a setting is wrong or the site can't be reached. Call `setup_help` for the problem and the fix. After correcting the settings, the user restarts the client.
-- **No tools at all:** the server isn't connected, or it failed to start. Check that Node.js 22 or newer is installed.
+- **No tools at all:** the server isn't connected, or it failed to start. Check that Node.js 24 or newer is installed.
 - **Only read tools, no editing tools:** the profile is `public`. Set `MCP_PROFILE=editor` and add the Application Password.
 - **Login fails:** wrong user or password, or Application Passwords are turned off (see "What the site needs").
 - **A custom post type is missing:** it isn't registered with `show_in_rest => true`.
