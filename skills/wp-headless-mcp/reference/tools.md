@@ -26,8 +26,10 @@ All profiles:
 | `update_post`       | Change a draft or pending item; can submit it for review                    |
 | `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups |
 | `list_drafts`       | Drafts and pending items with edit links                                    |
+| `compare_draft`     | What a draft changes compared with its original, including ACF fields       |
 | `find_media`        | Search the media library for files to reuse, or images without alt text     |
 | `upload_media`      | Add an image or PDF from a public URL, with alt text                        |
+| `update_media`      | Set alt text, caption, or title on an existing file; live immediately       |
 | `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content         |
 | `get_menu`          | Navigation menus as a tree (Administrators only)                            |
 

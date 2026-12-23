@@ -44,6 +44,31 @@ const ITEMS: Record<string, Record<string, unknown>> = {
   },
 };
 
+/** Posts with categories, to compare terms by name. */
+const POSTS = {
+  'wp/v2/posts/10': {
+    ...ITEMS['wp/v2/project/310'],
+    id: 10,
+    type: 'post',
+    categories: [1, 2],
+    tags: [],
+    acf: [],
+  },
+  'wp/v2/posts/11': {
+    ...ITEMS['wp/v2/project/310'],
+    id: 11,
+    type: 'post',
+    status: 'pending',
+    categories: [3, 2],
+    tags: [],
+    acf: [],
+  },
+  'wp/v2/categories': [
+    { id: 1, name: 'News' },
+    { id: 3, name: 'Q&amp;A' },
+  ],
+};
+
 /** Media library items as the list endpoint returns them. */
 const MEDIA = [
   {
@@ -70,12 +95,35 @@ const MEDIA = [
   },
 ];
 
+/** Single media items in edit context. */
+const MEDIA_ITEMS = {
+  'wp/v2/media/311': {
+    ...MEDIA[0],
+    title: { raw: 'acme' },
+    caption: { raw: '' },
+  },
+  'wp/v2/media/312': {
+    ...MEDIA[1],
+    title: { raw: 'logo' },
+    caption: { raw: 'Old caption' },
+  },
+  'wp/v2/media/313': {
+    id: 313,
+    title: { raw: 'brochure' },
+    caption: { raw: '' },
+    alt_text: '',
+    media_type: 'file',
+    mime_type: 'application/pdf',
+    source_url: 'http://aj-ua.local/wp-content/uploads/brochure.pdf',
+  },
+};
+
 let writes: Write[];
 let calls: ReturnType<typeof fakeWp>['calls'];
 let client: Client;
 
 async function connect(): Promise<Client> {
-  const fake = fakeWp({ ...ITEMS, 'wp/v2/media': MEDIA });
+  const fake = fakeWp({ ...ITEMS, ...POSTS, ...MEDIA_ITEMS, 'wp/v2/media': MEDIA });
   const { wp } = fake;
   calls = fake.calls;
   writes = [];
@@ -217,5 +265,78 @@ describe('find_media', () => {
     const result = await call('find_media', { missing_alt: true, type: 'video' });
     expect(result.isError).toBe(true);
     expect(calls).toEqual([]);
+  });
+});
+
+describe('update_media', () => {
+  it('fills blank alt text and sends only the given field', async () => {
+    const result = await call('update_media', { id: 312, alt_text: ' Company logo ' });
+    expect(result.isError).toBe(false);
+    expect(writes).toEqual([{ route: 'wp/v2/media/312', body: { alt_text: 'Company logo' } }]);
+    expect(JSON.parse(result.text).changed).toEqual({ alt_text: { before: '', after: 'Company logo' } });
+  });
+
+  it('keeps existing text without overwrite, even when another field is empty', async () => {
+    const result = await call('update_media', { id: 311, alt_text: 'New alt', caption: 'New caption' });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain('alt_text "Acme home page"');
+    expect(writes).toEqual([]);
+  });
+
+  it('replaces existing text with overwrite and returns the old values', async () => {
+    const result = await call('update_media', { id: 312, caption: 'New caption', title: 'Logo', overwrite: true });
+    expect(writes).toEqual([{ route: 'wp/v2/media/312', body: { caption: 'New caption', title: 'Logo' } }]);
+    expect(JSON.parse(result.text).changed).toEqual({
+      caption: { before: 'Old caption', after: 'New caption' },
+      title: { before: 'logo', after: 'Logo' },
+    });
+  });
+
+  it('writes nothing when the values are already set', async () => {
+    const result = await call('update_media', { id: 311, alt_text: 'Acme home page' });
+    expect(result.isError).toBe(false);
+    expect(JSON.parse(result.text).changed).toEqual({});
+    expect(writes).toEqual([]);
+  });
+
+  it.each([
+    ['alt text on a PDF', { id: 313, alt_text: 'Brochure' }],
+    ['blank alt text', { id: 312, alt_text: ' ', overwrite: true }],
+    ['a call without fields', { id: 312 }],
+  ])('refuses %s', async (_label, args) => {
+    expect((await call('update_media', args)).isError).toBe(true);
+    expect(writes).toEqual([]);
+  });
+});
+
+describe('compare_draft', () => {
+  it('lists changed fields with the original as "before", and writes nothing', async () => {
+    const result = await call('compare_draft', { post_type: 'project', draft_id: 324, original_id: 310 });
+    expect(result.isError).toBe(false);
+    const data = JSON.parse(result.text);
+    expect(data).toMatchObject({ draft: { id: 324, status: 'draft' }, original: { id: 310, status: 'publish' } });
+    expect(data.changes).toEqual([
+      { field: 'title', change: 'changed', before: 'Acme', after: 'Acme (draft copy)' },
+      { field: 'acf.url', change: 'changed', before: 'https://acme.test', after: '' },
+      { field: 'acf.info', change: 'changed', removed_text: ['Info'], added_text: [] },
+    ]);
+    expect(data.change_count).toBe(3);
+    expect(writes).toEqual([]);
+  });
+
+  it('names the terms that were added and removed', async () => {
+    const result = await call('compare_draft', { draft_id: 11, original_id: 10 });
+    expect(JSON.parse(result.text).changes).toEqual([
+      { field: 'terms.category', change: 'changed', removed_text: ['News'], added_text: ['Q&A'] },
+    ]);
+  });
+
+  it.each([
+    ['swapped IDs', { draft_id: 310, original_id: 324 }, 'swapped'],
+    ['the same item twice', { draft_id: 324, original_id: 324 }, 'same item'],
+  ])('refuses %s', async (_label, ids, message) => {
+    const result = await call('compare_draft', { post_type: 'project', ...ids });
+    expect(result.isError).toBe(true);
+    expect(result.text).toContain(message);
   });
 });

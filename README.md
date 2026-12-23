@@ -4,7 +4,7 @@ An MCP server that lets AI assistants read, and safely help edit, the content of
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, and Yoast SEO data) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 129 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 151 unit tests.
 
 ---
 
@@ -72,7 +72,7 @@ Staff connect Claude Desktop to the site and work with content conversationally.
 - "Draft a case study for our latest project in the same style as the others."
 - "Update the subtitle on the Acme project." (saved as a draft for review)
 
-Changes are always saved as **drafts or pending review**. The AI never publishes or deletes content.
+Changes to posts, pages, and custom post types are always saved as **drafts or pending review**. The AI never publishes or deletes content. Media has no draft state, so alt text, caption, and title changes on media files are live immediately; existing text is only replaced when explicitly requested.
 
 ### PWA developers
 
@@ -89,16 +89,16 @@ The server isn't tied to one website. Point it at any WordPress site that meets 
 
 ## What it offers
 
-| Area            | Capabilities                                                                                                                        | Profile                    |
-| --------------- | ----------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Content         | Search across the site, including ACF fields; get or list posts, pages, and custom post types; categories and tags; Markdown output | All                        |
-| ACF             | Custom field values on any item, with labels and types from `acf-json`                                                              | All                        |
-| Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                   | All                        |
-| SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                               | All (when Yoast is active) |
-| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find and upload media, list drafts                   | `editor`                   |
-| Audit           | Missing featured images, alt text, meta descriptions, excerpts, and stale content                                                   | `editor`                   |
-| Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                          | `dev`                      |
-| Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                             | All / `editor`             |
+| Area            | Capabilities                                                                                                                             | Profile                    |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
+| Content         | Search across the site, including ACF fields; get or list posts, pages, and custom post types; categories and tags; Markdown output      | All                        |
+| ACF             | Custom field values on any item, with labels and types from `acf-json`                                                                   | All                        |
+| Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                        | All                        |
+| SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                                    | All (when Yoast is active) |
+| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find, upload, and describe media, list and compare drafts | `editor`                   |
+| Audit           | Missing featured images, alt text, meta descriptions, excerpts, and stale content                                                        | `editor`                   |
+| Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                               | `dev`                      |
+| Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                                  | All / `editor`             |
 
 ## Access profiles
 
@@ -115,7 +115,7 @@ The `editor` and `dev` profiles sign in with a WordPress **Application Password*
 ## Design principles
 
 - **No plugin required.** The server reads only the standard WordPress REST API, so nothing extra needs installing on the client's site.
-- **Safe by default.** Read-only for the public. Drafts only for editors: published items can't be changed, only copied into a draft for review. No delete actions anywhere.
+- **Safe by default.** Read-only for the public. Drafts only for editors: published items can't be changed, only copied into a draft for review. The one live edit is text on media files (alt text, caption, title), and existing text is kept unless overwriting is requested. No delete actions anywhere.
 - **Grounded answers.** Tools return source URLs so the AI can cite where information came from.
 - **Small, clean responses.** HTML is converted to Markdown and unused metadata is removed, which keeps AI responses fast and inexpensive.
 - **Works across sites.** Post types and REST routes are discovered automatically, not hardcoded. Optional integrations such as Yoast SEO only appear when the site has them.
@@ -241,8 +241,10 @@ All profiles:
 | `update_post`       | Change a draft or pending item; can submit it for review                    |
 | `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups |
 | `list_drafts`       | Drafts and pending items with edit links                                    |
+| `compare_draft`     | What a draft changes compared with its original, including ACF fields       |
 | `find_media`        | Search the media library for files to reuse, or images without alt text     |
 | `upload_media`      | Add an image or PDF from a public URL, with alt text                        |
+| `update_media`      | Set alt text, caption, or title on an existing file; live immediately       |
 | `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content         |
 | `get_menu`          | Navigation menus as a tree (Administrators only)                            |
 
