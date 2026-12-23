@@ -576,7 +576,7 @@ export function registerEditorTools(
         }
 
         const media = (
-          await wp.get<EditableMedia>(`wp/v2/media/${id}`, { context: 'edit', _fields: MEDIA_EDIT_FIELDS })
+          await wp.getFresh<EditableMedia>(`wp/v2/media/${id}`, { context: 'edit', _fields: MEDIA_EDIT_FIELDS })
         ).data;
         if (alt_text !== undefined && !media.mime_type.startsWith('image/')) {
           throw new Error(`Media ${id} is ${media.mime_type}, not an image, so it can't have alt text.`);

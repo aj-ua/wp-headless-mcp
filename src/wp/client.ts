@@ -49,6 +49,14 @@ export class WpClient {
     return this.cachedRequest<T>('GET', route, query);
   }
 
+  /**
+   * GET that skips the cache, for reads that decide what gets written: a cached copy could miss
+   * what someone just saved or published in wp-admin.
+   */
+  public async getFresh<T>(route: string, query: Record<string, QueryValue> = {}): Promise<WpResponse<T>> {
+    return this.cachedRequest<T>('GET', route, query, true);
+  }
+
   /** OPTIONS request, which returns a route's JSON schema (including ACF field types). */
   public async options<T>(route: string): Promise<WpResponse<T>> {
     return this.cachedRequest<T>('OPTIONS', route, {});
@@ -122,11 +130,12 @@ export class WpClient {
     method: 'GET' | 'OPTIONS',
     route: string,
     query: Record<string, QueryValue>,
+    skipCached = false,
   ): Promise<WpResponse<T>> {
     const url = this.buildUrl(route, query);
     const cacheKey = `${method} ${url}`;
     const cached = this.cache.get(cacheKey);
-    if (cached && cached.expiresAt > Date.now()) {
+    if (!skipCached && cached && cached.expiresAt > Date.now()) {
       return cached.value as WpResponse<T>;
     }
 
