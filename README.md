@@ -316,16 +316,17 @@ Edit `.env` and set at least `WP_URL`. `npm start`, `npm run dev`, and `npm run 
 
 ### Scripts
 
-| Command                                  | What it does                                                                            |
-| ---------------------------------------- | --------------------------------------------------------------------------------------- |
-| `npm run dev`                            | Run from source with `tsx` (stdio)                                                      |
-| `npm run build` / `npm start`            | Compile to `dist/` and run it                                                           |
-| `npm run build:mcpb`                     | Build the Claude Desktop extension into `build/` (downloads Anthropic's packaging tool) |
-| `npm run inspect`                        | Open the MCP Inspector against the source                                               |
-| `npm test`                               | Unit tests (vitest), no network needed                                                  |
-| `npm run lint` / `npm run format`        | ESLint and Prettier                                                                     |
-| `npm run check`                          | Everything CI should run: type checks, lint, formatting, and tests                      |
-| `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md))   |
+| Command                                  | What it does                                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run dev`                            | Run from source with `tsx` (stdio)                                                             |
+| `npm run build` / `npm start`            | Compile to `dist/` and run it                                                                  |
+| `npm run build:mcpb`                     | Build the Claude Desktop extension into `build/` (downloads Anthropic's packaging tool)        |
+| `npm run test:mcpb`                      | Build the extension, then start it against a small fake WordPress site and check that it works |
+| `npm run inspect`                        | Open the MCP Inspector against the source                                                      |
+| `npm test`                               | Unit tests (vitest), no network needed                                                         |
+| `npm run lint` / `npm run format`        | ESLint and Prettier                                                                            |
+| `npm run check`                          | Everything CI should run: type checks, lint, formatting, and tests                             |
+| `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md))          |
 
 The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type checks use TypeScript 7 (installed as `typescript7`). TypeScript 6.0 is also installed, only for ESLint and the type-generator test, because `typescript-eslint` and TypeScript's JavaScript API don't support TypeScript 7 yet.
 
