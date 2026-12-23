@@ -41,6 +41,20 @@ function toMarkdown(detail: Record<string, unknown>): string {
   return lines.join('\n');
 }
 
+/**
+ * Runs one lookup for a resource listing, or logs why it failed and returns the fallback.
+ * Clients list resources when they connect, so one unreadable post type or an unreachable site
+ * must not fail the whole listing.
+ */
+async function listOrSkip<T>(what: string, load: () => Promise<T>, fallback: T): Promise<T> {
+  try {
+    return await load();
+  } catch (error) {
+    console.error(`Left ${what} out of the resource list: ${(error as Error).message}`);
+    return fallback;
+  }
+}
+
 async function readAsMarkdown(
   uri: URL,
   posts: PostService,
@@ -56,22 +70,30 @@ export function registerContentResources(server: McpServer, site: SiteModel, pos
     'post',
     new ResourceTemplate('wp://post/{type}/{id}', {
       list: async () => {
-        const types = (await site.postTypes()).filter((type) => type.slug !== 'page');
+        const allTypes = await listOrSkip('posts', () => site.postTypes(), []);
+        const types = allTypes.filter((type) => type.slug !== 'page');
         const lists = await Promise.all(
           types.map((type) =>
-            posts.list({
-              postType: type.slug,
-              orderby: 'date',
-              order: 'desc',
-              includeAcf: false,
-              perPage: LIST_LIMIT,
-              page: 1,
-            }),
+            listOrSkip(
+              `post type "${type.slug}"`,
+              async () => {
+                const list = await posts.list({
+                  postType: type.slug,
+                  orderby: 'date',
+                  order: 'desc',
+                  includeAcf: false,
+                  perPage: LIST_LIMIT,
+                  page: 1,
+                });
+                return list.items;
+              },
+              [],
+            ),
           ),
         );
         return {
-          resources: lists.flatMap((list) =>
-            list.items.map((item) => ({
+          resources: lists.flatMap((items) =>
+            items.map((item) => ({
               uri: `wp://post/${item.type}/${item.id}`,
               name: item.title,
               title: item.title,
@@ -104,16 +126,23 @@ export function registerContentResources(server: McpServer, site: SiteModel, pos
     'page',
     new ResourceTemplate('wp://page/{slug}', {
       list: async () => {
-        const list = await posts.list({
-          postType: 'page',
-          orderby: 'menu_order',
-          order: 'asc',
-          includeAcf: false,
-          perPage: 50,
-          page: 1,
-        });
+        const items = await listOrSkip(
+          'pages',
+          async () => {
+            const list = await posts.list({
+              postType: 'page',
+              orderby: 'menu_order',
+              order: 'asc',
+              includeAcf: false,
+              perPage: 50,
+              page: 1,
+            });
+            return list.items;
+          },
+          [],
+        );
         return {
-          resources: list.items.map((item) => ({
+          resources: items.map((item) => ({
             uri: `wp://page/${item.slug}`,
             name: item.title,
             title: item.title,
