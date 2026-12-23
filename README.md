@@ -57,7 +57,7 @@ Add `-e MCP_PROFILE=editor -e WP_USER=... -e WP_APP_PASSWORD=...` for the editin
 
 ### Other clients, or several sites
 
-This needs Node.js 22 or newer. Add one entry per site to the client's MCP configuration. In Claude Desktop on macOS, that's `~/Library/Application Support/Claude/claude_desktop_config.json`.
+This needs Node.js 24 or newer. Add one entry per site to the client's MCP configuration. In Claude Desktop on macOS, that's `~/Library/Application Support/Claude/claude_desktop_config.json`.
 
 <details>
 <summary><strong>Show the configuration</strong></summary>
@@ -332,7 +332,7 @@ The tag starts [`release.yml`](.github/workflows/release.yml), which checks the 
 <details>
 <summary><strong>Tech stack and roadmap</strong></summary>
 
-- TypeScript on Node.js 22
+- TypeScript on Node.js 26
 - [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) and `zod`
 - `turndown` for HTML to Markdown
 - WordPress REST API (core, ACF, Yoast) and the WooCommerce Store API
