@@ -2,9 +2,9 @@
 
 An MCP server that lets AI assistants read, and safely help edit, the content of a WordPress website.
 
-It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, and Yoast SEO data) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
+It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, Yoast SEO data, and the WooCommerce catalog) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 151 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 173 unit tests.
 
 ---
 
@@ -61,6 +61,7 @@ An AI assistant inside the PWA that answers questions using the company's own co
 - "What services do you offer for product design?"
 - "Show me projects you've done for retail companies."
 - "How can I get in touch?"
+- "Do you have a blue hoodie under $50?" (sites with a WooCommerce shop)
 
 It only sees published, public content and can't change anything.
 
@@ -89,16 +90,17 @@ The server isn't tied to one website. Point it at any WordPress site that meets 
 
 ## What it offers
 
-| Area            | Capabilities                                                                                                                             | Profile                    |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------- |
-| Content         | Search across the site, including ACF fields; get or list posts, pages, and custom post types; categories and tags; Markdown output      | All                        |
-| ACF             | Custom field values on any item, with labels and types from `acf-json`                                                                   | All                        |
-| Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                        | All                        |
-| SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                                    | All (when Yoast is active) |
-| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find, upload, and describe media, list and compare drafts | `editor`                   |
-| Audit           | Missing featured images, alt text, meta descriptions, excerpts, and stale content                                                        | `editor`                   |
-| Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                               | `dev`                      |
-| Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                                  | All / `editor`             |
+| Area            | Capabilities                                                                                                                             | Profile                          |
+| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
+| Content         | Search across the site, including ACF fields; get or list posts, pages, and custom post types; categories and tags; Markdown output      | All                              |
+| ACF             | Custom field values on any item, with labels and types from `acf-json`                                                                   | All                              |
+| Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                        | All                              |
+| SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                                    | All (when Yoast is active)       |
+| Shop            | WooCommerce products with prices, sales, stock, attributes, and variations; search and filters                                           | All (when WooCommerce is active) |
+| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find, upload, and describe media, list and compare drafts | `editor`                         |
+| Audit           | Missing featured images, alt text, meta descriptions, excerpts, and stale content                                                        | `editor`                         |
+| Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                               | `dev`                            |
+| Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                                  | All / `editor`                   |
 
 ## Access profiles
 
@@ -118,7 +120,7 @@ The `editor` and `dev` profiles sign in with a WordPress **Application Password*
 - **Safe by default.** Read-only for the public. Drafts only for editors: published items can't be changed, only copied into a draft for review. The one live edit is text on media files (alt text, caption, title), and existing text is kept unless overwriting is requested. No delete actions anywhere.
 - **Grounded answers.** Tools return source URLs so the AI can cite where information came from.
 - **Small, clean responses.** HTML is converted to Markdown and unused metadata is removed, which keeps AI responses fast and inexpensive.
-- **Works across sites.** Post types and REST routes are discovered automatically, not hardcoded. Optional integrations such as Yoast SEO only appear when the site has them.
+- **Works across sites.** Post types and REST routes are discovered automatically, not hardcoded. Optional integrations such as Yoast SEO and WooCommerce only appear when the site has them.
 
 ## Site requirements
 
@@ -131,7 +133,7 @@ To work fully, a WordPress site should:
 
 The `dev` profile's `check_site_requirements` tool checks these for you.
 
-**Known limits:** ACF options pages (site-wide settings like phone and email) aren't reachable through the REST API, and menus need a signed-in Administrator.
+**Known limits:** ACF options pages (site-wide settings like phone and email) aren't reachable through the REST API, and menus need a signed-in Administrator. For WooCommerce, the server reads only the public catalog: never carts, orders, or customers. Exact stock counts appear only when the shop displays them, and prices, stock, and variations can't be edited or copied into drafts.
 
 ## Getting started
 
@@ -221,17 +223,19 @@ All settings are environment variables. MCP clients pass them when they start th
 
 All profiles:
 
-| Tool                         | What it does                                                                       |
-| ---------------------------- | ---------------------------------------------------------------------------------- |
-| `list_post_types`            | Content types with published counts and taxonomies                                 |
-| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields |
-| `list_posts` / `get_post`    | List or read any post type; body as Markdown, ACF fields, featured image, terms    |
-| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`      |
-| `list_terms`                 | Categories, tags, and custom taxonomy terms                                        |
-| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                         |
-| `get_company_info`           | Site, organization, social profiles, and home page text                            |
-| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                         |
-| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                              |
+| Tool                         | What it does                                                                            |
+| ---------------------------- | --------------------------------------------------------------------------------------- |
+| `list_post_types`            | Content types with published counts and taxonomies                                      |
+| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields      |
+| `list_posts` / `get_post`    | List or read any post type; body as Markdown, ACF fields, featured image, terms         |
+| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`           |
+| `list_terms`                 | Categories, tags, and custom taxonomy terms                                             |
+| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                              |
+| `get_company_info`           | Site, organization, social profiles, and home page text                                 |
+| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                              |
+| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                                   |
+| `list_products`              | Shop products by keyword, category, attribute, price, sale, or stock (WooCommerce only) |
+| `get_product`                | One product with price, stock, attributes, and variations (WooCommerce only)            |
 
 `editor` profile:
 
@@ -322,7 +326,7 @@ The tag starts [`release.yml`](.github/workflows/release.yml), which checks the 
 - TypeScript on Node.js 22
 - [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) and `zod`
 - `turndown` for HTML to Markdown
-- WordPress REST API (core, ACF, Yoast)
+- WordPress REST API (core, ACF, Yoast) and the WooCommerce Store API
 - vitest, ESLint (`typescript-eslint`), and Prettier
 
 ## Setup and custom work

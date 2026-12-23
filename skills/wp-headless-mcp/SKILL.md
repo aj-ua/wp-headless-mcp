@@ -1,12 +1,12 @@
 ---
 name: wp-headless-mcp
-description: Work with a WordPress site's content through the wp-headless-mcp MCP server. Use when the user asks about what's on their WordPress site, wants to find, review, or draft posts, pages, or custom post types (projects, services, team members), check or fix Yoast SEO, audit content quality, inspect ACF fields, or build a headless front end or PWA on top of WordPress (content model, REST payloads, TypeScript types). Post edits are always saved as drafts for a person to review.
+description: Work with a WordPress site's content through the wp-headless-mcp MCP server. Use when the user asks about what's on their WordPress site, wants to find, review, or draft posts, pages, or custom post types (projects, services, team members), look up WooCommerce products, prices, or stock, check or fix Yoast SEO, audit content quality, inspect ACF fields, or build a headless front end or PWA on top of WordPress (content model, REST payloads, TypeScript types). Post edits are always saved as drafts for a person to review.
 license: MIT
 ---
 
 # WordPress content with wp-headless-mcp
 
-`wp-headless-mcp` is an MCP server that connects an agent to a WordPress site through the standard REST API. It reads pages, posts, custom post types, ACF fields, and Yoast SEO data, and in the editor profile it can create and change drafts and set alt text on media files. It never publishes or deletes anything.
+`wp-headless-mcp` is an MCP server that connects an agent to a WordPress site through the standard REST API. It reads pages, posts, custom post types, ACF fields, Yoast SEO data, and WooCommerce products, and in the editor profile it can create and change drafts and set alt text on media files. It never publishes or deletes anything.
 
 ## 1. Check that the server is connected
 
@@ -41,6 +41,13 @@ At the start of a task, call `list_post_types` to see what the site contains, an
 1. Use `search_content` for keywords. It returns WordPress search `results` plus `acf_matches` from ACF fields, so check both.
 2. Read the best matches in full with `get_post` (or `get_<type>` for a custom post type).
 3. Answer only from what the tools return, and cite each item's URL. If the site doesn't cover the question, say so instead of guessing.
+
+### Answer shop questions (sites with WooCommerce)
+
+1. Use `list_products` with filters (`category`, `attributes`, `min_price`, `max_price`, `on_sale`, `stock_status`) instead of `search_content`, which has no prices.
+2. Before saying that a size or color is available, call `get_product` and check that variation's own price and stock.
+3. Quote prices exactly as returned, and link to the product. `price: null` means the shop hasn't set a price, not that the product is free.
+4. The server can't see carts, orders, or customers, and can't change prices or stock. Product drafts hold text and images only.
 
 ### Change content (editor profile)
 

@@ -5,6 +5,8 @@ export interface SiteFeatures {
   readonly yoast: boolean;
   readonly gravityForms: boolean;
   readonly abilities: boolean;
+  /** WooCommerce's public Store API, which serves the product catalog. */
+  readonly woocommerce: boolean;
 }
 
 export function detectFeatures(namespaces: readonly string[]): SiteFeatures {
@@ -12,6 +14,7 @@ export function detectFeatures(namespaces: readonly string[]): SiteFeatures {
     yoast: namespaces.includes('yoast/v1'),
     gravityForms: namespaces.includes('gf/v2'),
     abilities: namespaces.includes('wp-abilities/v1'),
+    woocommerce: namespaces.includes('wc/store/v1'),
   };
 }
 

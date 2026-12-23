@@ -1,0 +1,699 @@
+{
+  "products": [
+    {
+      "id": 36,
+      "name": "WordPress Pennant",
+      "slug": "wordpress-pennant",
+      "parent": 0,
+      "type": "external",
+      "variation": "",
+      "permalink": "http://goodforge-dev.local/product/wordpress-pennant/",
+      "sku": "wp-pennant",
+      "short_description": "<p>This is an external product.</p>",
+      "description": "<p>Sample <strong>WordPress Pennant</strong> from the WooCommerce demo catalog.</p>",
+      "on_sale": false,
+      "prices": {
+        "price": "1105",
+        "regular_price": "1105",
+        "sale_price": "1105",
+        "price_range": null,
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>11.05</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 59,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/pennant-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/pennant-1-300x300.jpg",
+          "name": "pennant-1.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [
+        {
+          "id": 21,
+          "name": "Decor",
+          "slug": "decor",
+          "link": "http://goodforge-dev.local/product-category/decor/"
+        }
+      ],
+      "tags": [],
+      "brands": [],
+      "attributes": [],
+      "variations": [],
+      "grouped_products": [],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "",
+      "dimensions": {
+        "length": "",
+        "width": "",
+        "height": ""
+      },
+      "formatted_weight": "N/A",
+      "formatted_dimensions": "N/A",
+      "add_to_cart": {
+        "url": "https://mercantile.wordpress.org/product/wordpress-pennant/"
+      },
+      "is_password_protected": false
+    },
+    {
+      "id": 35,
+      "name": "Logo Collection",
+      "slug": "logo-collection",
+      "parent": 0,
+      "type": "grouped",
+      "variation": "",
+      "permalink": "http://goodforge-dev.local/product/logo-collection/",
+      "sku": "logo-collection",
+      "short_description": "<p>This is a grouped product.</p>",
+      "description": "<p>Sample <strong>Logo Collection</strong> from the WooCommerce demo catalog.</p>",
+      "on_sale": true,
+      "prices": {
+        "price": "1800",
+        "regular_price": "1800",
+        "sale_price": "1800",
+        "price_range": {
+          "min_amount": "1800",
+          "max_amount": "4500"
+        },
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<span aria-hidden=\"true\" class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>18.00</span> <span aria-hidden=\"true\">&ndash;</span> <span aria-hidden=\"true\" class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>45.00</span><span class=\"screen-reader-text\">Price range: &#36;18.00 through &#36;45.00</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 58,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/logo-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/logo-1-300x300.jpg",
+          "name": "logo-1.jpg",
+          "alt": ""
+        },
+        {
+          "id": 57,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/beanie-with-logo-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/beanie-with-logo-1-300x300.jpg",
+          "name": "beanie-with-logo-1.jpg",
+          "alt": ""
+        },
+        {
+          "id": 56,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/t-shirt-with-logo-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/t-shirt-with-logo-1-300x300.jpg",
+          "name": "t-shirt-with-logo-1.jpg",
+          "alt": ""
+        },
+        {
+          "id": 44,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-with-logo-2.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-with-logo-2-300x300.jpg",
+          "name": "hoodie-with-logo-2.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [
+        {
+          "id": 16,
+          "name": "Clothing",
+          "slug": "clothing",
+          "link": "http://goodforge-dev.local/product-category/clothing/"
+        }
+      ],
+      "tags": [],
+      "brands": [],
+      "attributes": [],
+      "variations": [],
+      "grouped_products": [
+        15,
+        16,
+        17
+      ],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "",
+      "dimensions": {
+        "length": "",
+        "width": "",
+        "height": ""
+      },
+      "formatted_weight": "N/A",
+      "formatted_dimensions": "N/A",
+      "add_to_cart": {
+        "url": "http://goodforge-dev.local/product/logo-collection/"
+      },
+      "is_password_protected": false
+    },
+    {
+      "id": 34,
+      "name": "Beanie with Logo",
+      "slug": "beanie-with-logo",
+      "parent": 0,
+      "type": "simple",
+      "variation": "",
+      "permalink": "http://goodforge-dev.local/product/beanie-with-logo/",
+      "sku": "Woo-beanie-logo",
+      "short_description": "<p>This is a simple product.</p>",
+      "description": "<p>Sample <strong>Beanie with Logo</strong> from the WooCommerce demo catalog.</p>",
+      "on_sale": true,
+      "prices": {
+        "price": "1800",
+        "regular_price": "2000",
+        "sale_price": "1800",
+        "price_range": null,
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<del aria-hidden=\"true\"><span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>20.00</span></del> <span class=\"screen-reader-text\">Original price was: &#36;20.00.</span><ins aria-hidden=\"true\"><span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>18.00</span></ins><span class=\"screen-reader-text\">Current price is: &#36;18.00.</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 57,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/beanie-with-logo-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/beanie-with-logo-1-300x300.jpg",
+          "name": "beanie-with-logo-1.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [
+        {
+          "id": 19,
+          "name": "Accessories",
+          "slug": "accessories",
+          "link": "http://goodforge-dev.local/product-category/clothing/accessories/"
+        }
+      ],
+      "tags": [],
+      "brands": [],
+      "attributes": [
+        {
+          "id": 1,
+          "name": "Color",
+          "taxonomy": "pa_color",
+          "has_variations": false,
+          "terms": [
+            {
+              "id": 24,
+              "name": "Red",
+              "slug": "red"
+            }
+          ]
+        }
+      ],
+      "variations": [],
+      "grouped_products": [],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "0.2",
+      "dimensions": {
+        "length": "6",
+        "width": "4",
+        "height": "1"
+      },
+      "formatted_weight": "0.2 lbs",
+      "formatted_dimensions": "6 × 4 × 1 in",
+      "add_to_cart": {
+        "url": "http://goodforge-dev.local/product/beanie-with-logo/?add-to-cart=34"
+      },
+      "is_password_protected": false
+    },
+    {
+      "id": 14,
+      "name": "Hoodie",
+      "slug": "hoodie",
+      "parent": 0,
+      "type": "variable",
+      "variation": "",
+      "permalink": "http://goodforge-dev.local/product/hoodie/",
+      "sku": "woo-hoodie",
+      "short_description": "<p>This is a variable product.</p>",
+      "description": "<p>Sample <strong>Hoodie</strong> from the WooCommerce demo catalog.</p>",
+      "on_sale": true,
+      "prices": {
+        "price": "4200",
+        "regular_price": "4500",
+        "sale_price": "4200",
+        "price_range": {
+          "min_amount": "4200",
+          "max_amount": "4500"
+        },
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<span aria-hidden=\"true\" class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>42.00</span> <span aria-hidden=\"true\">&ndash;</span> <span aria-hidden=\"true\" class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>45.00</span><span class=\"screen-reader-text\">Price range: &#36;42.00 through &#36;45.00</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 41,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-2.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-2-300x300.jpg",
+          "name": "hoodie-2.jpg",
+          "alt": ""
+        },
+        {
+          "id": 42,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-blue-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-blue-1-300x300.jpg",
+          "name": "hoodie-blue-1.jpg",
+          "alt": ""
+        },
+        {
+          "id": 43,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-green-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-green-1-300x300.jpg",
+          "name": "hoodie-green-1.jpg",
+          "alt": ""
+        },
+        {
+          "id": 44,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-with-logo-2.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-with-logo-2-300x300.jpg",
+          "name": "hoodie-with-logo-2.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [
+        {
+          "id": 18,
+          "name": "Hoodies",
+          "slug": "hoodies",
+          "link": "http://goodforge-dev.local/product-category/clothing/hoodies/"
+        }
+      ],
+      "tags": [],
+      "brands": [],
+      "attributes": [
+        {
+          "id": 1,
+          "name": "Color",
+          "taxonomy": "pa_color",
+          "has_variations": true,
+          "terms": [
+            {
+              "id": 22,
+              "name": "Blue",
+              "slug": "blue"
+            },
+            {
+              "id": 23,
+              "name": "Green",
+              "slug": "green"
+            },
+            {
+              "id": 24,
+              "name": "Red",
+              "slug": "red"
+            }
+          ]
+        },
+        {
+          "id": 0,
+          "name": "Logo",
+          "taxonomy": null,
+          "has_variations": true,
+          "terms": [
+            {
+              "id": 0,
+              "name": "Yes",
+              "slug": "Yes"
+            },
+            {
+              "id": 0,
+              "name": "No",
+              "slug": "No"
+            }
+          ]
+        }
+      ],
+      "variations": [
+        {
+          "id": 37,
+          "attributes": [
+            {
+              "name": "Color",
+              "value": "blue"
+            },
+            {
+              "name": "Logo",
+              "value": "Yes"
+            }
+          ]
+        },
+        {
+          "id": 30,
+          "attributes": [
+            {
+              "name": "Color",
+              "value": "red"
+            },
+            {
+              "name": "Logo",
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 31,
+          "attributes": [
+            {
+              "name": "Color",
+              "value": "green"
+            },
+            {
+              "name": "Logo",
+              "value": "No"
+            }
+          ]
+        },
+        {
+          "id": 32,
+          "attributes": [
+            {
+              "name": "Color",
+              "value": "blue"
+            },
+            {
+              "name": "Logo",
+              "value": "No"
+            }
+          ]
+        }
+      ],
+      "grouped_products": [],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "1.5",
+      "dimensions": {
+        "length": "10",
+        "width": "8",
+        "height": "3"
+      },
+      "formatted_weight": "1.5 lbs",
+      "formatted_dimensions": "10 × 8 × 3 in",
+      "add_to_cart": {
+        "url": "http://goodforge-dev.local/product/hoodie/"
+      },
+      "is_password_protected": false
+    }
+  ],
+  "variations": [
+    {
+      "id": 37,
+      "name": "Hoodie",
+      "slug": "hoodie-blue-yes",
+      "parent": 14,
+      "type": "variation",
+      "variation": "Color: Blue, Logo: Yes",
+      "permalink": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=blue&attribute_logo=Yes",
+      "sku": "woo-hoodie-blue-logo",
+      "short_description": "",
+      "description": "",
+      "on_sale": false,
+      "prices": {
+        "price": "4500",
+        "regular_price": "4500",
+        "sale_price": "4500",
+        "price_range": null,
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>45.00</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 44,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-with-logo-2.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-with-logo-2-300x300.jpg",
+          "name": "hoodie-with-logo-2.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [],
+      "tags": [],
+      "brands": [],
+      "attributes": [],
+      "variations": [],
+      "grouped_products": [],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "1.5",
+      "dimensions": {
+        "length": "10",
+        "width": "8",
+        "height": "3"
+      },
+      "formatted_weight": "1.5 lbs",
+      "formatted_dimensions": "10 × 8 × 3 in",
+      "add_to_cart": {
+        "url": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=blue&#38;attribute_logo=Yes&#38;variation_id=37&#38;add-to-cart=14"
+      },
+      "is_password_protected": false
+    },
+    {
+      "id": 32,
+      "name": "Hoodie",
+      "slug": "hoodie-blue-no",
+      "parent": 14,
+      "type": "variation",
+      "variation": "Color: Blue, Logo: No",
+      "permalink": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=blue&attribute_logo=No",
+      "sku": "woo-hoodie-blue",
+      "short_description": "",
+      "description": "",
+      "on_sale": false,
+      "prices": {
+        "price": "4500",
+        "regular_price": "4500",
+        "sale_price": "4500",
+        "price_range": null,
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>45.00</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 42,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-blue-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-blue-1-300x300.jpg",
+          "name": "hoodie-blue-1.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [],
+      "tags": [],
+      "brands": [],
+      "attributes": [],
+      "variations": [],
+      "grouped_products": [],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "1.5",
+      "dimensions": {
+        "length": "10",
+        "width": "8",
+        "height": "3"
+      },
+      "formatted_weight": "1.5 lbs",
+      "formatted_dimensions": "10 × 8 × 3 in",
+      "add_to_cart": {
+        "url": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=blue&#38;attribute_logo=No&#38;variation_id=32&#38;add-to-cart=14"
+      },
+      "is_password_protected": false
+    },
+    {
+      "id": 31,
+      "name": "Hoodie",
+      "slug": "hoodie-green-no",
+      "parent": 14,
+      "type": "variation",
+      "variation": "Color: Green, Logo: No",
+      "permalink": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=green&attribute_logo=No",
+      "sku": "woo-hoodie-green",
+      "short_description": "",
+      "description": "",
+      "on_sale": false,
+      "prices": {
+        "price": "4500",
+        "regular_price": "4500",
+        "sale_price": "4500",
+        "price_range": null,
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>45.00</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 43,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-green-1.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-green-1-300x300.jpg",
+          "name": "hoodie-green-1.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [],
+      "tags": [],
+      "brands": [],
+      "attributes": [],
+      "variations": [],
+      "grouped_products": [],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "1.5",
+      "dimensions": {
+        "length": "10",
+        "width": "8",
+        "height": "3"
+      },
+      "formatted_weight": "1.5 lbs",
+      "formatted_dimensions": "10 × 8 × 3 in",
+      "add_to_cart": {
+        "url": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=green&#38;attribute_logo=No&#38;variation_id=31&#38;add-to-cart=14"
+      },
+      "is_password_protected": false
+    },
+    {
+      "id": 30,
+      "name": "Hoodie",
+      "slug": "hoodie-red-no",
+      "parent": 14,
+      "type": "variation",
+      "variation": "Color: Red, Logo: No",
+      "permalink": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=red&attribute_logo=No",
+      "sku": "woo-hoodie-red",
+      "short_description": "",
+      "description": "",
+      "on_sale": true,
+      "prices": {
+        "price": "4200",
+        "regular_price": "4500",
+        "sale_price": "4200",
+        "price_range": null,
+        "currency_code": "USD",
+        "currency_symbol": "$",
+        "currency_minor_unit": 2,
+        "currency_decimal_separator": ".",
+        "currency_thousand_separator": ",",
+        "currency_prefix": "$",
+        "currency_suffix": ""
+      },
+      "price_html": "<del aria-hidden=\"true\"><span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>45.00</span></del> <span class=\"screen-reader-text\">Original price was: &#36;45.00.</span><ins aria-hidden=\"true\"><span class=\"woocommerce-Price-amount amount\"><span class=\"woocommerce-Price-currencySymbol\" dir=\"auto\">&#36;</span>42.00</span></ins><span class=\"screen-reader-text\">Current price is: &#36;42.00.</span>",
+      "average_rating": "0",
+      "review_count": 0,
+      "images": [
+        {
+          "id": 41,
+          "src": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-2.jpg",
+          "thumbnail": "http://goodforge-dev.local/wp-content/uploads/2026/12/hoodie-2-300x300.jpg",
+          "name": "hoodie-2.jpg",
+          "alt": ""
+        }
+      ],
+      "categories": [],
+      "tags": [],
+      "brands": [],
+      "attributes": [],
+      "variations": [],
+      "grouped_products": [],
+      "is_in_stock": true,
+      "is_on_backorder": false,
+      "low_stock_remaining": null,
+      "stock_availability": {
+        "text": "",
+        "class": "in-stock"
+      },
+      "weight": "1.5",
+      "dimensions": {
+        "length": "10",
+        "width": "8",
+        "height": "3"
+      },
+      "formatted_weight": "1.5 lbs",
+      "formatted_dimensions": "10 × 8 × 3 in",
+      "add_to_cart": {
+        "url": "http://goodforge-dev.local/product/hoodie/?attribute_pa_color=red&#38;attribute_logo=No&#38;variation_id=30&#38;add-to-cart=14"
+      },
+      "is_password_protected": false
+    }
+  ]
+}
