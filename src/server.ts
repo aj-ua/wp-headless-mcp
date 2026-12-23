@@ -24,6 +24,8 @@ import { PostService } from './wp/posts.js';
 import { SiteModel } from './wp/site-model.js';
 import { WooCatalog } from './wp/woo.js';
 
+export const VERSION = '1.0.5';
+
 const NO_FEATURES: SiteFeatures = detectFeatures([]);
 
 function buildInstructions(
@@ -132,7 +134,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
   const canManageMenus = can(user, 'edit_theme_options');
 
   return () => {
-    const server = new McpServer({ name: 'wp-headless-mcp', version: '1.0.5' }, { instructions });
+    const server = new McpServer({ name: 'wp-headless-mcp', version: VERSION }, { instructions });
 
     // Read tools: every profile.
     registerContentTools(server, wp, site, posts, acfSearch, features.woocommerce);

@@ -4,7 +4,7 @@ An MCP server that lets AI assistants read, and safely help edit, the content of
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, Yoast SEO data, and the WooCommerce catalog) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 255 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 270 unit tests.
 
 ---
 
@@ -167,7 +167,7 @@ Add `-e MCP_PROFILE=editor -e WP_USER=... -e WP_APP_PASSWORD=...` for the editin
 2. Open the file with Claude Desktop, or go to Settings → Extensions and drag it in, then click Install.
 3. Enter the site address. For editing, also set the access level to `editor` and fill in the WordPress username and Application Password.
 
-If a changed setting has no effect, restart Claude Desktop. To update, download and open the new file. One install connects to one site.
+If something in the form is wrong, or the site can't be reached, ask Claude about your site anyway: it will tell you what to fix. If a changed setting has no effect, restart Claude Desktop. To update, download and open the new file. One install connects to one site.
 
 **With a config file**, for example to connect several sites. This needs Node.js. Add the server to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), then restart Claude Desktop:
 
@@ -274,6 +274,14 @@ All profiles:
 | `generate_ts_types`       | TypeScript interfaces for a post type, in `standard` or `light` ACF format         |
 | `check_site_requirements` | Checks the site requirements above                                                 |
 | `site_health`             | WordPress version, namespaces, plugins, HTTPS, timezone, and CORS for a PWA origin |
+
+#### When the setup is wrong
+
+If a setting is wrong or the login fails, the server still starts, with a single tool. This applies to stdio mode; in HTTP mode the server stops with the error.
+
+| Tool         | What it does                                                              |
+| ------------ | ------------------------------------------------------------------------- |
+| `setup_help` | Checks the connection again, and explains what is wrong and how to fix it |
 
 ### Resources
 
