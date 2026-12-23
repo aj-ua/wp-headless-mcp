@@ -38,13 +38,35 @@ const PROFILES: readonly Profile[] = ['public', 'editor', 'dev'];
 const TOOL_NAME_PART = /^[a-z0-9_]+$/;
 const MIN_TOKEN_LENGTH = 32;
 
-export function loadConfig(env: NodeJS.ProcessEnv = process.env): Config {
-  const wpUrl = env.WP_URL?.trim().replace(/\/+$/, '');
-  if (!wpUrl) {
+/**
+ * Drops settings without a value. Forms such as Claude Desktop's can pass an empty field as "",
+ * or leave its placeholder ("${user_config.wp_user}") in place.
+ */
+function withoutBlanks(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
+  return Object.fromEntries(
+    Object.entries(env)
+      .map(([name, value]) => [name, value?.trim()] as const)
+      .filter(([, value]) => value && !/^\$\{user_config\.\w+\}$/.test(value)),
+  );
+}
+
+/** Accepts an address typed without a scheme, and drops trailing slashes. */
+function parseSiteUrl(value: string | undefined): string {
+  if (!value) {
     throw new Error('WP_URL is required (for example https://example.com).');
   }
+  const url = (/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`).replace(/\/+$/, '');
+  if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
+    throw new Error(`WP_URL "${value}" is not a web address (for example https://example.com).`);
+  }
+  return url;
+}
 
-  const profile = (env.MCP_PROFILE ?? 'public') as Profile;
+export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
+  const env = withoutBlanks(source);
+  const wpUrl = parseSiteUrl(env.WP_URL);
+
+  const profile = (env.MCP_PROFILE ?? 'public').toLowerCase() as Profile;
   if (!PROFILES.includes(profile)) {
     throw new Error(`MCP_PROFILE must be one of: ${PROFILES.join(', ')}.`);
   }
