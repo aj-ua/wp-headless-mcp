@@ -40,6 +40,17 @@ describe('WpClient.get', () => {
     expect(fetch).toHaveBeenCalledTimes(1);
   });
 
+  it('getFresh ignores the cached copy and updates it', async () => {
+    let title = 'old';
+    const fetch = mockFetch(() => jsonResponse({ title }));
+    const wp = new WpClient(testConfig());
+    await wp.get('wp/v2/posts/1');
+    title = 'new';
+    expect((await wp.getFresh<{ title: string }>('wp/v2/posts/1')).data.title).toBe('new');
+    expect((await wp.get<{ title: string }>('wp/v2/posts/1')).data.title).toBe('new');
+    expect(fetch).toHaveBeenCalledTimes(2);
+  });
+
   it('does not cache when WP_CACHE_TTL is 0', async () => {
     const fetch = mockFetch(() => jsonResponse({ ok: true }));
     const wp = new WpClient(testConfig({ WP_CACHE_TTL: '0' }));

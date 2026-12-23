@@ -51,7 +51,14 @@ async function capabilities(env: Record<string, string>): Promise<{ tools: strin
 }
 
 const CREDENTIALS = { WP_USER: 'mcp-editor', WP_APP_PASSWORD: 'abcd efgh' };
-const WRITE_TOOLS = ['create_draft', 'update_post', 'update_acf_fields', 'upload_media', 'update_media'];
+const WRITE_TOOLS = [
+  'create_draft',
+  'update_post',
+  'update_acf_fields',
+  'upload_media',
+  'update_media',
+  'edit_draft_text',
+];
 const DEV_TOOLS = ['describe_content_model', 'generate_ts_types', 'sample_payload'];
 
 beforeEach(() => {
@@ -73,6 +80,7 @@ describe('profiles', () => {
       'find_media',
       'compare_draft',
       'check_links',
+      'get_stored_html',
     ]) {
       expect(tools).not.toContain(tool);
     }
@@ -90,6 +98,7 @@ describe('profiles', () => {
         'find_media',
         'compare_draft',
         'check_links',
+        'get_stored_html',
       ]),
     );
     expect(tools).not.toContain('get_menu');
@@ -102,6 +111,7 @@ describe('profiles', () => {
     expect(tools).not.toContain('find_media');
     expect(tools).not.toContain('compare_draft');
     expect(tools).not.toContain('check_links');
+    expect(tools).not.toContain('get_stored_html');
     for (const tool of WRITE_TOOLS) {
       expect(tools).not.toContain(tool);
     }

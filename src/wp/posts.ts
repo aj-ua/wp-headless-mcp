@@ -295,7 +295,7 @@ export class PostService {
     return fields;
   }
 
-  /** Reads an item in "edit" context (raw title/content, status, raw ACF values). Needs auth. */
+  /** Reads an item in "edit" context (raw title/content, status, raw ACF values), never from the cache. Needs auth. */
   public async getForEdit(postType: string, id: number): Promise<EditablePost> {
     const route = await this.site.postTypeRoute(postType);
     const type = (await this.site.postTypes()).find((t) => t.slug === postType || t.rest_base === postType);
@@ -304,7 +304,7 @@ export class PostService {
       .map((slug) => taxonomies.find((tax) => tax.slug === slug)?.rest_base)
       .filter((field): field is string => field !== undefined);
 
-    const res = await this.wp.get<Record<string, unknown>>(`${route}/${id}`, {
+    const res = await this.wp.getFresh<Record<string, unknown>>(`${route}/${id}`, {
       context: 'edit',
       _fields: [
         'id',

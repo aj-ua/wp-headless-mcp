@@ -14,9 +14,9 @@ import { jsonResult, toolError } from './result.js';
 /** Statuses the editor tools may change. Anything else (publish, future, private) is live or scheduled. */
 const EDITABLE_STATUSES = new Set(['draft', 'pending', 'auto-draft']);
 
-const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: true } as const;
+export const WRITE = { readOnlyHint: false, destructiveHint: false, openWorldHint: true } as const;
 
-interface SavedPost {
+export interface SavedPost {
   readonly id: number;
   readonly type: string;
   readonly status: string;
@@ -66,11 +66,15 @@ const PRODUCT_NOTE =
   "Prices, stock, SKU, variations, and other shop settings can't be read or set here; handle them in wp-admin.";
 
 /** Where to review an item in wp-admin. */
-function editUrl(siteUrl: string, id: number): string {
+export function editUrl(siteUrl: string, id: number): string {
   return `${siteUrl}/wp-admin/post.php?post=${id}&action=edit`;
 }
 
-function savedResult(siteUrl: string, post: SavedPost, extra: Record<string, unknown> = {}): Record<string, unknown> {
+export function savedResult(
+  siteUrl: string,
+  post: SavedPost,
+  extra: Record<string, unknown> = {},
+): Record<string, unknown> {
   return {
     id: post.id,
     type: post.type,
@@ -82,7 +86,7 @@ function savedResult(siteUrl: string, post: SavedPost, extra: Record<string, unk
   };
 }
 
-function assertEditable(post: EditablePost): void {
+export function assertEditable(post: EditablePost): void {
   if (!EDITABLE_STATUSES.has(post.status)) {
     throw new Error(
       `${post.type} ${post.id} is "${post.status}", so it is live or scheduled and can't be changed here. ` +
@@ -245,7 +249,8 @@ export function registerEditorTools(
       title: 'Update a draft',
       description:
         'Updates a draft or pending item: title, HTML content, excerpt, slug, template, featured image, terms, ' +
-        'or status (draft ↔ pending review). Published or scheduled items are refused; copy them with create_draft first.',
+        'or status (draft ↔ pending review). content_html replaces the whole body; to change existing text, use ' +
+        'edit_draft_text. Published or scheduled items are refused; copy them with create_draft first.',
       inputSchema: {
         post_type: z.string().default('post'),
         id: z.number().int().positive(),
@@ -576,7 +581,7 @@ export function registerEditorTools(
         }
 
         const media = (
-          await wp.get<EditableMedia>(`wp/v2/media/${id}`, { context: 'edit', _fields: MEDIA_EDIT_FIELDS })
+          await wp.getFresh<EditableMedia>(`wp/v2/media/${id}`, { context: 'edit', _fields: MEDIA_EDIT_FIELDS })
         ).data;
         if (alt_text !== undefined && !media.mime_type.startsWith('image/')) {
           throw new Error(`Media ${id} is ${media.mime_type}, not an image, so it can't have alt text.`);
