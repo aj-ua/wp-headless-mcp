@@ -25,7 +25,7 @@ Never ask the user to paste a password or Application Password into the chat. Cr
 The server runs in one of three profiles. The tools you can see tell you which one:
 
 - **public**: read published content only. No editing tools.
-- **editor**: adds `create_draft`, `update_post`, `update_acf_fields`, `list_drafts`, `compare_draft`, `find_media`, `upload_media`, `update_media`, `content_audit`, and `get_menu`.
+- **editor**: adds `create_draft`, `update_post`, `get_stored_html`, `edit_draft_text`, `update_acf_fields`, `list_drafts`, `compare_draft`, `find_media`, `upload_media`, `update_media`, `content_audit`, `check_links`, `suggest_links`, and `get_menu`.
 - **dev**: adds `describe_content_model`, `get_acf_schema`, `sample_payload`, `generate_ts_types`, `check_site_requirements`, and `site_health`.
 
 If the user asks for something the current profile can't do (for example, editing in the public profile), explain which profile they need and that it requires a WordPress Application Password set in their client configuration.
@@ -39,7 +39,7 @@ At the start of a task, call `list_post_types` to see what the site contains, an
 ### Answer questions about the site
 
 1. Use `search_content` for keywords. It returns WordPress search `results` plus `acf_matches` from ACF fields, so check both.
-2. Read the best matches in full with `get_post` (or `get_<type>` for a custom post type).
+2. Read the best matches in full with `get_post` (or `get_<type>` for a custom post type). When the user gives a link, pass it to `get_post` as `url`.
 3. Answer only from what the tools return, and cite each item's URL. If the site doesn't cover the question, say so instead of guessing.
 
 ### Answer shop questions (sites with WooCommerce)
@@ -53,7 +53,7 @@ At the start of a task, call `list_post_types` to see what the site contains, an
 
 1. Find the item and read it in full first.
 2. Published items can't be changed directly. Use `create_draft` with `copy_from` set to the published item's ID. This copies the body, featured image, terms, and ACF fields into a new draft.
-3. Change the draft with `update_post`, and custom fields with `update_acf_fields`. ACF values are checked against the item's field groups, so call `get_acf_fields` first to see the field names and types.
+3. To change existing text, in the body or in an ACF text field, copy the exact text from `get_stored_html` and replace it with `edit_draft_text`. The rest of the item stays as it is. Use `update_post` for the title, terms, or a completely new body, because it replaces the whole body and can lose block editor markup. Set other custom fields with `update_acf_fields`. ACF values are checked against the item's field groups, so call `get_acf_fields` first to see the field names and types.
 4. For images, look in the media library with `find_media` first and use the file's ID. Use `upload_media` only when nothing there fits.
 5. For a draft copy, call `compare_draft` with the draft and original IDs, and summarize what changed. Keep the original's ID from `create_draft`, because WordPress doesn't store it.
 6. If the user wants it reviewed, set `status` to `pending` with `update_post`. That submits it for review; it doesn't publish.
@@ -71,6 +71,10 @@ For a new post, use `create_draft`. To match the site's tone, read two or three 
 ### Audit content quality (editor profile)
 
 `content_audit` finds missing featured images, missing alt text, missing descriptions and excerpts, and stale content. It only checks images used as featured images or in ACF fields; `find_media` with `missing_alt` checks the whole media library. Group the results by severity and suggest which items to fix first.
+
+`check_links` finds internal links that are broken, permanently redirected, or redirected to the home page, which usually means the page was deleted. For each one, suggest the right target page, then fix it in a draft copy or point the user to the edit link. Treat `unlinked` as a hint only: links from theme templates and archives aren't visible to the tool. It doesn't check external links.
+
+`suggest_links` finds items that mention one item without linking to it, and the other way round. Pass other names for the item as `phrases`. Read the `context` first and drop suggestions where the title is just an ordinary word. `plain_text_field` means the field may not be able to hold a link. Add agreed links in a draft copy with `edit_draft_text`.
 
 To fix alt text, propose the wording first, then set it with `update_media` once the user agrees. Base it on what the image shows, not on the file name alone. Media changes are live immediately, and existing text is only replaced with `overwrite`, so ask before using it. Images already inserted in body HTML keep their old alt text.
 

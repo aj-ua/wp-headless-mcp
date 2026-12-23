@@ -6,34 +6,38 @@ Which tools appear depends on the profile (`public`, `editor`, or `dev`) and on 
 
 All profiles:
 
-| Tool                         | What it does                                                                            |
-| ---------------------------- | --------------------------------------------------------------------------------------- |
-| `list_post_types`            | Content types with published counts and taxonomies                                      |
-| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields      |
-| `list_posts` / `get_post`    | List or read any post type; body as Markdown, ACF fields, featured image, terms         |
-| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`           |
-| `list_terms`                 | Categories, tags, and custom taxonomy terms                                             |
-| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                              |
-| `get_company_info`           | Site, organization, social profiles, and home page text                                 |
-| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                              |
-| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                                   |
-| `list_products`              | Shop products by keyword, category, attribute, price, sale, or stock (WooCommerce only) |
-| `get_product`                | One product with price, stock, attributes, and variations (WooCommerce only)            |
+| Tool                         | What it does                                                                                       |
+| ---------------------------- | -------------------------------------------------------------------------------------------------- |
+| `list_post_types`            | Content types with published counts and taxonomies                                                 |
+| `search_content`             | Keyword search; `results` from WordPress search plus `acf_matches` from ACF fields                 |
+| `list_posts` / `get_post`    | List or read any post type, or read an item by its URL; body as Markdown, ACF fields, image, terms |
+| `list_<type>` / `get_<type>` | Generated per custom post type, for example `list_projects` and `get_project`                      |
+| `list_terms`                 | Categories, tags, and custom taxonomy terms                                                        |
+| `get_acf_fields`             | One item's ACF values with labels, types, and field groups                                         |
+| `get_company_info`           | Site, organization, social profiles, and home page text                                            |
+| `get_seo_meta`               | Yoast SEO data and issues for one item or URL (Yoast only)                                         |
+| `find_seo_issues`            | Site-wide SEO scan with counts per issue (Yoast only)                                              |
+| `list_products`              | Shop products by keyword, category, attribute, price, sale, or stock (WooCommerce only)            |
+| `get_product`                | One product with price, stock, attributes, and variations (WooCommerce only)                       |
 
 `editor` profile:
 
-| Tool                | What it does                                                                |
-| ------------------- | --------------------------------------------------------------------------- |
-| `create_draft`      | New draft, optionally copied from an existing item (`copy_from`)            |
-| `update_post`       | Change a draft or pending item; can submit it for review                    |
-| `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups |
-| `list_drafts`       | Drafts and pending items with edit links                                    |
-| `compare_draft`     | What a draft changes compared with its original, including ACF fields       |
-| `find_media`        | Search the media library for files to reuse, or images without alt text     |
-| `upload_media`      | Add an image or PDF from a public URL, with alt text                        |
-| `update_media`      | Set alt text, caption, or title on an existing file; live immediately       |
-| `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content         |
-| `get_menu`          | Navigation menus as a tree (Administrators only)                            |
+| Tool                | What it does                                                                   |
+| ------------------- | ------------------------------------------------------------------------------ |
+| `create_draft`      | New draft, optionally copied from an existing item (`copy_from`)               |
+| `update_post`       | Change a draft or pending item; can submit it for review                       |
+| `get_stored_html`   | The body, excerpt, or an ACF text field as stored, with HTML and block markers |
+| `edit_draft_text`   | Replace exact text in a draft and leave the rest untouched                     |
+| `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups    |
+| `list_drafts`       | Drafts and pending items with edit links                                       |
+| `compare_draft`     | What a draft changes compared with its original, including ACF fields          |
+| `find_media`        | Search the media library for files to reuse, or images without alt text        |
+| `upload_media`      | Add an image or PDF from a public URL, with alt text                           |
+| `update_media`      | Set alt text, caption, or title on an existing file; live immediately          |
+| `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content            |
+| `check_links`       | Broken, redirected, and missing internal links, and items nothing links to     |
+| `suggest_links`     | Items that mention each other without a link, in both directions               |
+| `get_menu`          | Navigation menus as a tree (Administrators only)                               |
 
 `dev` profile:
 

@@ -116,6 +116,7 @@ export function fakeWp(routes: Record<string, unknown>): {
     isAuthenticated: false,
     username: undefined,
     get: <T>(route: string, query: Record<string, QueryValue> = {}) => Promise.resolve(respond<T>(route, query)),
+    getFresh: <T>(route: string, query: Record<string, QueryValue> = {}) => Promise.resolve(respond<T>(route, query)),
     options: <T>(route: string) => Promise.resolve(respond<T>(`OPTIONS ${route}`, {})),
   };
   return { wp: wp as unknown as WpClient, calls };
