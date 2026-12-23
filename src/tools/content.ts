@@ -23,6 +23,7 @@ export function registerContentTools(
   site: SiteModel,
   posts: PostService,
   acfSearch: AcfSearch,
+  hasShop: boolean,
 ): void {
   server.registerTool(
     'search_content',
@@ -132,19 +133,34 @@ export function registerContentTools(
     {
       title: 'Get a post, page, or custom post',
       description:
-        'Returns one published item by ID or slug: title, URL, dates, author, featured image, terms, ' +
+        'Returns one item by URL, ID, or slug: title, URL, dates, author, featured image, terms, ' +
         'body as Markdown, and ACF custom fields. Works for any post type (see list_post_types).',
       inputSchema: {
         post_type: z.string().default('post').describe('Post type slug, e.g. "post", "page", "project"'),
+        url: z
+          .string()
+          .url()
+          .optional()
+          .describe(
+            'Address of the item on the site, instead of post_type with id or slug. Signed-in profiles can also ' +
+              'pass draft preview links and wp-admin edit links.',
+          ),
         ...getInputs,
       },
       annotations: READ_ONLY,
     },
-    async ({ post_type, id, slug, include_acf, max_chars }) => {
+    async ({ post_type, url, id, slug, include_acf, max_chars }) => {
       try {
-        return jsonResult(
-          await posts.get({ postType: post_type, id, slug, includeAcf: include_acf, maxChars: max_chars }),
-        );
+        const options = { includeAcf: include_acf, maxChars: max_chars };
+        const post = url
+          ? await posts.getByUrl(url, options)
+          : await posts.get({ postType: post_type, id, slug, ...options });
+        return jsonResult({
+          ...post,
+          ...(hasShop && post.type === 'product'
+            ? { product_note: `Use get_product with id ${String(post.id)} for price, stock, and variations.` }
+            : {}),
+        });
       } catch (error) {
         return toolError(error);
       }

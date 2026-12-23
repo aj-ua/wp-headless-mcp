@@ -2,6 +2,7 @@ import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import { WpApiError, type WpClient } from '../wp/client.js';
 import { decodeEntities } from '../wp/format.js';
+import { findPostByUrl } from '../wp/posts.js';
 import { findSeoIssues, toSeoMeta, type SeoIssue, type YoastHeadJson } from '../wp/seo.js';
 import type { SiteModel } from '../wp/site-model.js';
 import type { WpRendered } from '../wp/types.js';
@@ -34,43 +35,12 @@ function seoForPost(post: WpSeoPost): Record<string, unknown> {
   };
 }
 
-function sameUrl(a: string, b: string): boolean {
-  const normalize = (url: string): string =>
-    url
-      .replace(/[?#].*$/, '')
-      .replace(/\/+$/, '')
-      .toLowerCase();
-  return normalize(a) === normalize(b);
-}
-
-/**
- * Finds the published post behind a URL by its last path segment (the slug),
- * checking each content type and comparing the full permalink.
- */
-async function findPostByUrl(wp: WpClient, site: SiteModel, url: string): Promise<WpSeoPost | undefined> {
-  const slug = new URL(url).pathname.split('/').filter(Boolean).pop();
-  if (!slug) {
-    return undefined;
-  }
-  for (const type of await site.postTypes()) {
-    const res = await wp.get<WpSeoPost[]>(`${type.rest_namespace}/${type.rest_base}`, {
-      slug,
-      _fields: SEO_FIELDS,
-    });
-    const match = res.data.find((post) => sameUrl(post.link, url));
-    if (match) {
-      return match;
-    }
-  }
-  return undefined;
-}
-
 /**
  * SEO data for any URL. Posts and pages are read through the REST API, which is reliable;
  * Yoast's get_head endpoint is the fallback for other pages such as the home page or archives.
  */
 async function seoForUrl(wp: WpClient, site: SiteModel, url: string): Promise<Record<string, unknown>> {
-  const post = await findPostByUrl(wp, site, url);
+  const post = await findPostByUrl<WpSeoPost>(wp, site, url, SEO_FIELDS);
   if (post) {
     return seoForPost(post);
   }
