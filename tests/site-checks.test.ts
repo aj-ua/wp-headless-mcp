@@ -32,11 +32,14 @@ describe('detectFeatures', () => {
       yoast: true,
       gravityForms: true,
       abilities: false,
+      woocommerce: false,
     });
     expect(detectFeatures(['wp/v2', 'wp-abilities/v1'])).toEqual({
       yoast: false,
       gravityForms: false,
       abilities: true,
+      woocommerce: false,
     });
+    expect(detectFeatures(['wp/v2', 'wc/v3', 'wc/store/v1']).woocommerce).toBe(true);
   });
 });

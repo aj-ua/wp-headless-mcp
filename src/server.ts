@@ -6,11 +6,12 @@ import { registerAcfTools } from './tools/acf.js';
 import { registerPrompts } from './prompts/index.js';
 import { registerAuditTools, registerMenuTools } from './tools/audit.js';
 import { registerContentTools } from './tools/content.js';
-import { registerCptTools, resolveCpts, type ResolvedCpt } from './tools/cpt.js';
+import { registerCptTools, resolveCpts, withoutPostType, type ResolvedCpt } from './tools/cpt.js';
 import { registerDevTools } from './tools/dev.js';
 import { registerEditorTools } from './tools/editor.js';
 import { registerSeoTools } from './tools/seo.js';
 import { registerSiteTools } from './tools/site.js';
+import { PRODUCT_POST_TYPE, registerWooTools } from './tools/woo.js';
 import { AcfSchema } from './wp/acf-schema.js';
 import { AcfSearch } from './wp/acf-search.js';
 import { can, verifyUser, type CurrentUser } from './wp/auth.js';
@@ -19,6 +20,7 @@ import { CompanyInfoService } from './wp/company.js';
 import { detectFeatures, loadFeatures, type SiteFeatures } from './wp/features.js';
 import { PostService } from './wp/posts.js';
 import { SiteModel } from './wp/site-model.js';
+import { WooCatalog } from './wp/woo.js';
 
 const NO_FEATURES: SiteFeatures = detectFeatures([]);
 
@@ -36,6 +38,9 @@ function buildInstructions(
       : '';
   const seoHint = features.yoast
     ? 'For SEO questions, use get_seo_meta for one page and find_seo_issues for a site-wide check. '
+    : '';
+  const shopHint = features.woocommerce
+    ? 'This site has a WooCommerce shop: use list_products and get_product for anything about products, prices, or stock. '
     : '';
   const editorHint =
     config.profile === 'editor'
@@ -65,6 +70,7 @@ function buildInstructions(
     'list_terms for categories and tags, get_post to read one item in full, ' +
     'and get_acf_fields to see what each custom field means. ' +
     seoHint +
+    shopHint +
     editorHint +
     devHint +
     'Cite the item URL when answering questions about site content.'
@@ -91,6 +97,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
   const acfSchema = new AcfSchema(wp, site, config.acfJsonPath);
   const company = new CompanyInfoService(wp);
   const acfSearch = new AcfSearch(wp, site);
+  const catalog = new WooCatalog(wp);
 
   // Fails fast on a wrong password or missing capabilities for editor and dev.
   const user = await verifyUser(wp, config.profile);
@@ -114,11 +121,16 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     console.error(`Could not detect site features; optional tools are off: ${(error as Error).message}`);
   }
 
+  // The generated product tools would lack prices and stock, so the WooCommerce tools take their place.
+  if (features.woocommerce) {
+    cpts = withoutPostType(cpts, PRODUCT_POST_TYPE);
+  }
+
   const instructions = buildInstructions(config, cpts, features, user);
   const canManageMenus = can(user, 'edit_theme_options');
 
   return () => {
-    const server = new McpServer({ name: 'wp-headless-mcp', version: '1.0.3' }, { instructions });
+    const server = new McpServer({ name: 'wp-headless-mcp', version: '1.0.4' }, { instructions });
 
     // Read tools: every profile.
     registerContentTools(server, wp, site, posts, acfSearch);
@@ -129,9 +141,13 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
       registerSeoTools(server, wp, site);
     }
 
+    if (features.woocommerce) {
+      registerWooTools(server, catalog, posts);
+    }
+
     // Editing tools: editor profile only. Posts are saved as drafts, media text is changed live, and nothing is published or deleted.
     if (config.profile === 'editor') {
-      registerEditorTools(server, wp, site, posts, acfSchema);
+      registerEditorTools(server, wp, site, posts, acfSchema, features.woocommerce);
       registerAuditTools(server, wp, site, features);
       if (canManageMenus) {
         registerMenuTools(server, wp);
@@ -146,7 +162,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     registerPrompts(server, {
       profile: config.profile,
       features,
-      cptGetTools: cpts.map((cpt) => `get_${cpt.singular}`),
+      cptGetTools: [...cpts.map((cpt) => `get_${cpt.singular}`), ...(features.woocommerce ? ['get_product'] : [])],
     });
 
     registerSiteResources(server, site, company, acfSchema);

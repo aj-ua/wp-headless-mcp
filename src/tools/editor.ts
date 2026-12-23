@@ -61,6 +61,10 @@ const termsInput = z
   .optional()
   .describe('Terms by taxonomy slug, e.g. {"category": ["news"], "post_tag": ["gsap"]}. Replaces existing terms.');
 
+/** Added to results for WooCommerce products, whose shop data isn't in the core REST API. */
+const PRODUCT_NOTE =
+  "Prices, stock, SKU, variations, and other shop settings can't be read or set here; handle them in wp-admin.";
+
 /** Where to review an item in wp-admin. */
 function editUrl(siteUrl: string, id: number): string {
   return `${siteUrl}/wp-admin/post.php?post=${id}&action=edit`;
@@ -156,6 +160,7 @@ export function registerEditorTools(
   site: SiteModel,
   posts: PostService,
   acfSchema: AcfSchema,
+  hasShop: boolean,
 ): void {
   const siteUrl = wp.siteUrl;
 
@@ -223,7 +228,10 @@ export function registerEditorTools(
         const route = await site.postTypeRoute(input.post_type);
         const saved = (await wp.post<SavedPost>(route, body)).data;
         return jsonResult(
-          savedResult(siteUrl, saved, source ? { copied_from: { id: source.id, url: source.link } } : {}),
+          savedResult(siteUrl, saved, {
+            ...(source ? { copied_from: { id: source.id, url: source.link } } : {}),
+            ...(hasShop && saved.type === 'product' ? { product_note: PRODUCT_NOTE } : {}),
+          }),
         );
       } catch (error) {
         return toolError(error);
@@ -419,6 +427,7 @@ export function registerEditorTools(
             url: original.link,
             edit_url: editUrl(siteUrl, original.id),
           },
+          ...(hasShop && draft.type === 'product' ? { product_note: PRODUCT_NOTE } : {}),
           change_count: changes.length,
           changes,
         });

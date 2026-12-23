@@ -70,6 +70,11 @@ export async function resolveCpts(config: Config, site: SiteModel): Promise<Reso
   });
 }
 
+/** Drops post types whose tools come from an integration, such as WooCommerce products. */
+export function withoutPostType(cpts: ResolvedCpt[], postType: string): ResolvedCpt[] {
+  return cpts.filter((cpt) => cpt.postType !== postType);
+}
+
 /** Registers a list_<plural> and get_<singular> tool for each custom post type. */
 export function registerCptTools(server: McpServer, posts: PostService, cpts: ResolvedCpt[]): void {
   for (const cpt of cpts) {
