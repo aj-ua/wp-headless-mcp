@@ -25,7 +25,7 @@ Never ask the user to paste a password or Application Password into the chat. Cr
 The server runs in one of three profiles. The tools you can see tell you which one:
 
 - **public**: read published content only. No editing tools.
-- **editor**: adds `create_draft`, `update_post`, `update_acf_fields`, `list_drafts`, `compare_draft`, `find_media`, `upload_media`, `update_media`, `content_audit`, and `get_menu`.
+- **editor**: adds `create_draft`, `update_post`, `update_acf_fields`, `list_drafts`, `compare_draft`, `find_media`, `upload_media`, `update_media`, `content_audit`, `check_links`, and `get_menu`.
 - **dev**: adds `describe_content_model`, `get_acf_schema`, `sample_payload`, `generate_ts_types`, `check_site_requirements`, and `site_health`.
 
 If the user asks for something the current profile can't do (for example, editing in the public profile), explain which profile they need and that it requires a WordPress Application Password set in their client configuration.
@@ -71,6 +71,8 @@ For a new post, use `create_draft`. To match the site's tone, read two or three 
 ### Audit content quality (editor profile)
 
 `content_audit` finds missing featured images, missing alt text, missing descriptions and excerpts, and stale content. It only checks images used as featured images or in ACF fields; `find_media` with `missing_alt` checks the whole media library. Group the results by severity and suggest which items to fix first.
+
+`check_links` finds internal links that are broken, permanently redirected, or redirected to the home page, which usually means the page was deleted. For each one, suggest the right target page, then fix it in a draft copy or point the user to the edit link. Treat `unlinked` as a hint only: links from theme templates and archives aren't visible to the tool. It doesn't check external links.
 
 To fix alt text, propose the wording first, then set it with `update_media` once the user agrees. Base it on what the image shows, not on the file name alone. Media changes are live immediately, and existing text is only replaced with `overwrite`, so ask before using it. Images already inserted in body HTML keep their old alt text.
 
