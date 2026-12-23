@@ -1,0 +1,81 @@
+{
+  "manifest_version": "0.3",
+  "name": "wp-headless-mcp",
+  "display_name": "WordPress Headless",
+  "description": "Read WordPress content, ACF fields, Yoast SEO data, and WooCommerce products, and safely edit drafts.",
+  "long_description": "Ask questions about a WordPress site, or get help with its content, in plain language.\n\n- **public**: reads published content. No login needed.\n- **editor**: adds drafts, media, and content audits. Post edits are always saved as drafts for a person to review. Nothing is published or deleted.\n- **dev**: adds schemas, TypeScript types, and site checks.\n\nThe editor and dev levels need a WordPress Application Password (wp-admin → Users → Profile → Application Passwords), ideally for a separate user with the Editor role.",
+  "author": {
+    "name": "Andrii Shamardak",
+    "url": "https://aj-ua.com/"
+  },
+  "repository": {
+    "type": "git",
+    "url": "https://github.com/aj-ua/wp-headless-mcp.git"
+  },
+  "homepage": "https://github.com/aj-ua/wp-headless-mcp#readme",
+  "documentation": "https://github.com/aj-ua/wp-headless-mcp#readme",
+  "support": "https://github.com/aj-ua/wp-headless-mcp/issues",
+  "icon": "icon.png",
+  "license": "MIT",
+  "keywords": ["wordpress", "headless-wordpress", "acf", "yoast", "woocommerce"],
+  "server": {
+    "type": "node",
+    "entry_point": "dist/index.js",
+    "mcp_config": {
+      "command": "node",
+      "args": ["${__dirname}/dist/index.js"],
+      "env": {
+        "WP_URL": "${user_config.wp_url}",
+        "MCP_PROFILE": "${user_config.profile}",
+        "WP_USER": "${user_config.wp_user}",
+        "WP_APP_PASSWORD": "${user_config.wp_app_password}",
+        "ACF_JSON_PATH": "${user_config.acf_json_path}"
+      }
+    }
+  },
+  "tools_generated": true,
+  "prompts_generated": true,
+  "user_config": {
+    "wp_url": {
+      "type": "string",
+      "title": "Site address",
+      "description": "Address of the WordPress site, starting with https://",
+      "required": true
+    },
+    "profile": {
+      "type": "string",
+      "title": "Access level",
+      "description": "Type public (read published content), editor (also create and change drafts), or dev (developer tools). Editor and dev need the username and password below.",
+      "default": "public",
+      "required": false
+    },
+    "wp_user": {
+      "type": "string",
+      "title": "WordPress username",
+      "description": "Only for editor and dev. Ideally a separate user with the Editor role.",
+      "default": "",
+      "required": false
+    },
+    "wp_app_password": {
+      "type": "string",
+      "title": "Application Password",
+      "description": "Only for editor and dev. Create one in wp-admin under Users → Profile → Application Passwords. This is not your login password.",
+      "sensitive": true,
+      "default": "",
+      "required": false
+    },
+    "acf_json_path": {
+      "type": "directory",
+      "title": "acf-json folder (optional)",
+      "description": "The theme's acf-json folder, if the site's files are on this computer. Adds ACF field labels and types.",
+      "default": "",
+      "required": false
+    }
+  },
+  "compatibility": {
+    "platforms": ["darwin", "win32"],
+    "runtimes": {
+      "node": ">=22"
+    }
+  }
+}

@@ -4,7 +4,7 @@ An MCP server that lets AI assistants read, and safely help edit, the content of
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, Yoast SEO data, and the WooCommerce catalog) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 247 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 255 unit tests.
 
 ---
 
@@ -137,9 +137,9 @@ The `dev` profile's `check_site_requirements` tool checks these for you.
 
 ## Getting started
 
-Requirements: Node.js 22 or newer, and a WordPress site whose REST API is reachable.
+Requirements: Node.js 22 or newer (included in Claude Desktop), and a WordPress site whose REST API is reachable.
 
-There's nothing to install: MCP clients start the server with `npx -y wp-headless-mcp` and pass the settings as environment variables. Set at least `WP_URL`. For the editor or dev profile, also create an Application Password (wp-admin → Users → Profile → Application Passwords, ideally for a dedicated user with the Editor role) and set `WP_USER` and `WP_APP_PASSWORD`. All settings: [Configuration](#configuration).
+For Claude Desktop, use the [one-click install](#connect-claude-desktop). Other MCP clients start the server with `npx -y wp-headless-mcp`, with nothing to install first, and pass the settings as environment variables. Set at least `WP_URL`. For the editor or dev profile, also create an Application Password (wp-admin → Users → Profile → Application Passwords, ideally for a dedicated user with the Editor role) and set `WP_USER` and `WP_APP_PASSWORD`. All settings: [Configuration](#configuration).
 
 The server is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.aj-ua/wp-headless-mcp`.
 
@@ -161,7 +161,15 @@ Add `-e MCP_PROFILE=editor -e WP_USER=... -e WP_APP_PASSWORD=...` for the editin
 
 ### Connect Claude Desktop
 
-Add the server to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), then restart Claude Desktop:
+**One-click install (macOS and Windows).** Nothing else to install:
+
+1. Download [`wp-headless-mcp.mcpb`](https://github.com/aj-ua/wp-headless-mcp/releases/latest/download/wp-headless-mcp.mcpb).
+2. Open the file with Claude Desktop, or go to Settings → Extensions and drag it in, then click Install.
+3. Enter the site address. For editing, also set the access level to `editor` and fill in the WordPress username and Application Password.
+
+If a changed setting has no effect, restart Claude Desktop. To update, download and open the new file. One install connects to one site.
+
+**With a config file**, for example to connect several sites. This needs Node.js. Add the server to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), then restart Claude Desktop:
 
 ```json
 {
@@ -300,15 +308,16 @@ Edit `.env` and set at least `WP_URL`. `npm start`, `npm run dev`, and `npm run 
 
 ### Scripts
 
-| Command                                  | What it does                                                                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run dev`                            | Run from source with `tsx` (stdio)                                                    |
-| `npm run build` / `npm start`            | Compile to `dist/` and run it                                                         |
-| `npm run inspect`                        | Open the MCP Inspector against the source                                             |
-| `npm test`                               | Unit tests (vitest), no network needed                                                |
-| `npm run lint` / `npm run format`        | ESLint and Prettier                                                                   |
-| `npm run check`                          | Everything CI should run: type checks, lint, formatting, and tests                    |
-| `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md)) |
+| Command                                  | What it does                                                                            |
+| ---------------------------------------- | --------------------------------------------------------------------------------------- |
+| `npm run dev`                            | Run from source with `tsx` (stdio)                                                      |
+| `npm run build` / `npm start`            | Compile to `dist/` and run it                                                           |
+| `npm run build:mcpb`                     | Build the Claude Desktop extension into `build/` (downloads Anthropic's packaging tool) |
+| `npm run inspect`                        | Open the MCP Inspector against the source                                               |
+| `npm test`                               | Unit tests (vitest), no network needed                                                  |
+| `npm run lint` / `npm run format`        | ESLint and Prettier                                                                     |
+| `npm run check`                          | Everything CI should run: type checks, lint, formatting, and tests                      |
+| `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md))   |
 
 The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type checks use TypeScript 7 (installed as `typescript7`). TypeScript 6.0 is also installed, only for ESLint and the type-generator test, because `typescript-eslint` and TypeScript's JavaScript API don't support TypeScript 7 yet.
 
@@ -318,7 +327,7 @@ The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type chec
 2. Merge it into `develop`, then open a PR from `develop` into `main` and merge it.
 3. Tag the merge commit on `main` as `v<version>` and push the tag.
 
-The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, runs `npm run check`, and publishes to npm and the MCP Registry. If one job fails, re-run only the failed jobs, because a published version can't be published again.
+The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, runs `npm run check`, publishes to npm and the MCP Registry, and creates a GitHub Release with the Claude Desktop extension. If one job fails, re-run only the failed jobs, because a published version can't be published again.
 
 ## Roadmap
 

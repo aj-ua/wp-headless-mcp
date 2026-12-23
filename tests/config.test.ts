@@ -21,6 +21,31 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ WP_URL: 'http://aj-ua.local', MCP_PROFILE: 'admin' })).toThrow(/MCP_PROFILE/);
   });
 
+  it('accepts a site address without a scheme, and rejects anything that is not a web address', () => {
+    expect(loadConfig({ WP_URL: ' aj-ua.com/ ' }).wpUrl).toBe('https://aj-ua.com');
+    expect(loadConfig({ WP_URL: 'localhost:8080' }).wpUrl).toBe('https://localhost:8080');
+    expect(() => loadConfig({ WP_URL: 'ftp://aj-ua.com' })).toThrow(/not a web address/);
+    expect(() => loadConfig({ WP_URL: 'my site' })).toThrow(/not a web address/);
+  });
+
+  it('treats blank and unfilled settings as not set, and ignores letter case in the profile', () => {
+    const config = loadConfig({
+      WP_URL: 'http://aj-ua.local',
+      MCP_PROFILE: ' Editor ',
+      WP_USER: '${user_config.wp_user}',
+      WP_APP_PASSWORD: ' ',
+      WP_CACHE_TTL: '',
+    });
+    expect(config).toMatchObject({
+      profile: 'editor',
+      wpUser: undefined,
+      wpAppPassword: undefined,
+      cacheTtlSeconds: 60,
+    });
+    expect(loadConfig({ WP_URL: 'http://aj-ua.local', MCP_PROFILE: '' }).profile).toBe('public');
+    expect(() => loadConfig({ WP_URL: '${user_config.wp_url}' })).toThrow(/WP_URL is required/);
+  });
+
   it('parses MCP_CPTS as auto, none, or a validated JSON list', () => {
     const base = { WP_URL: 'http://aj-ua.local' };
     expect(loadConfig({ ...base, MCP_CPTS: 'none' }).cpts).toBe('none');
