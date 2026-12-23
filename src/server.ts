@@ -12,6 +12,7 @@ import { registerEditorTools } from './tools/editor.js';
 import { registerLinkTools } from './tools/links.js';
 import { registerSeoTools } from './tools/seo.js';
 import { registerSiteTools } from './tools/site.js';
+import { registerTextEditTools } from './tools/text-edit.js';
 import { PRODUCT_POST_TYPE, registerWooTools } from './tools/woo.js';
 import { AcfSchema } from './wp/acf-schema.js';
 import { AcfSearch } from './wp/acf-search.js';
@@ -47,7 +48,7 @@ function buildInstructions(
     config.profile === 'editor'
       ? `You are signed in as "${user?.name ?? 'unknown'}". Post editing tools only create or change drafts and pending items; ` +
         'they never publish or delete. To change a published item, create_draft with copy_from, then share the ' +
-        'preview and edit links so a person can review and publish it. compare_draft shows what a draft copy changes. Use find_media to reuse an image from the media library before ' +
+        'preview and edit links so a person can review and publish it. To change existing text, use get_stored_html and edit_draft_text, which leave the rest of the item untouched. compare_draft shows what a draft copy changes. Use find_media to reuse an image from the media library before ' +
         'uploading a new one, and content_audit to find content to improve. check_links finds broken internal links. update_media sets alt text, captions, and ' +
         'titles on existing files; unlike post edits, those changes are live immediately, so tell the user. '
       : '';
@@ -149,6 +150,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     // Editing tools: editor profile only. Posts are saved as drafts, media text is changed live, and nothing is published or deleted.
     if (config.profile === 'editor') {
       registerEditorTools(server, wp, site, posts, acfSchema, features.woocommerce);
+      registerTextEditTools(server, wp, site, posts);
       registerAuditTools(server, wp, site, features);
       registerLinkTools(server, wp, site, canManageMenus);
       if (canManageMenus) {
