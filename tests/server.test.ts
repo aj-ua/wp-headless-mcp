@@ -80,6 +80,7 @@ describe('profiles', () => {
       'find_media',
       'compare_draft',
       'check_links',
+      'suggest_links',
       'get_stored_html',
     ]) {
       expect(tools).not.toContain(tool);
@@ -98,6 +99,7 @@ describe('profiles', () => {
         'find_media',
         'compare_draft',
         'check_links',
+        'suggest_links',
         'get_stored_html',
       ]),
     );
@@ -111,6 +113,7 @@ describe('profiles', () => {
     expect(tools).not.toContain('find_media');
     expect(tools).not.toContain('compare_draft');
     expect(tools).not.toContain('check_links');
+    expect(tools).not.toContain('suggest_links');
     expect(tools).not.toContain('get_stored_html');
     for (const tool of WRITE_TOOLS) {
       expect(tools).not.toContain(tool);

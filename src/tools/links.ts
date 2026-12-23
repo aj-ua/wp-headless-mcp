@@ -10,13 +10,23 @@ import {
   isSameSite,
   linkKey,
   resolveHref,
+  type FoundLink,
   type LinkStatus,
 } from '../wp/links.js';
+import {
+  findMention,
+  linkableTexts,
+  longerTitles,
+  maskPhrases,
+  type LinkableText,
+  type Mention,
+} from '../wp/link-suggestions.js';
 import type { SiteModel } from '../wp/site-model.js';
 import { READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
 import { getScanPage, SCAN_PAGE_SIZE } from './scan.js';
 
+const LINK_FIELDS = 'id,type,status,link,title,content,acf,_links';
 const MAX_ITEMS_PER_TYPE = 500;
 const MAX_SOURCES_PER_LINK = 10;
 const MAX_UNLINKED = 100;
@@ -82,6 +92,38 @@ async function loadItems<T>(
   return { items, total: items.length };
 }
 
+/** Reads every content type at once, with the fields needed to find links. */
+async function loadLinkPosts(
+  wp: WpClient,
+  site: SiteModel,
+  status: string,
+): Promise<{ slug: string; items: LinkPost[]; total: number }[]> {
+  return Promise.all(
+    (await site.postTypes()).map(async (type) => ({
+      slug: type.slug,
+      ...(await loadItems<LinkPost>(wp, `${type.rest_namespace}/${type.rest_base}`, {
+        status,
+        acf_format: 'standard',
+        _fields: LINK_FIELDS,
+      })),
+    })),
+  );
+}
+
+function linksOf(post: LinkPost, siteUrl: string): FoundLink[] {
+  const base = post.status === 'publish' ? post.link : `${siteUrl}/`;
+  return collectLinks({ html: post.content?.rendered ?? '', acf: post.acf }, base);
+}
+
+/** IDs of the other items a post links to, in text or through ACF relationship fields. */
+function linkedIds(post: LinkPost, links: readonly FoundLink[], book: AddressBook): Set<number> {
+  const related = (post._links?.['acf:post'] ?? []).map((ref) => Number(/\/(\d+)$/.exec(ref.href)?.[1]));
+  const ids = [...related, ...links.map((link) => book.find(link.url))];
+  return new Set(ids.filter((id): id is number => id !== undefined && id !== post.id));
+}
+
+const titleOf = (post: LinkPost): string => decodeEntities(post.title.rendered).trim();
+
 export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteModel, canReadMenus: boolean): void {
   server.registerTool(
     'check_links',
@@ -121,16 +163,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         }
 
         // Every type is read even with post_type set: links between types decide what is known and unlinked.
-        const loaded = await Promise.all(
-          types.map(async (type) => ({
-            slug: type.slug,
-            ...(await loadItems<LinkPost>(wp, `${type.rest_namespace}/${type.rest_base}`, {
-              status: include_drafts ? 'publish,draft,pending' : 'publish',
-              acf_format: 'standard',
-              _fields: 'id,type,status,link,title,content,acf,_links',
-            })),
-          })),
-        );
+        const loaded = await loadLinkPosts(wp, site, include_drafts ? 'publish,draft,pending' : 'publish');
         const posts = loaded.flatMap((type) => type.items);
         const published = posts.filter((post) => post.status === 'publish');
         const book = new AddressBook(siteUrl, published);
@@ -140,13 +173,9 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
 
         for (const post of posts) {
           const isPublished = post.status === 'publish';
-          const base = isPublished ? post.link : `${wp.siteUrl}/`;
-          const links = collectLinks({ html: post.content?.rendered ?? '', acf: post.acf }, base);
+          const links = linksOf(post, wp.siteUrl);
           if (isPublished) {
-            const related = (post._links?.['acf:post'] ?? []).map((ref) => Number(/\/(\d+)$/.exec(ref.href)?.[1]));
-            [...related, ...links.map((link) => book.find(link.url))]
-              .filter((id): id is number => id !== undefined && id !== post.id)
-              .forEach((id) => linked.add(id));
+            linkedIds(post, links, book).forEach((id) => linked.add(id));
           }
           if (only && post.type !== only) {
             continue;
@@ -261,6 +290,119 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
                 })),
               }
             : {}),
+        });
+      } catch (error) {
+        return toolError(error);
+      }
+    },
+  );
+
+  server.registerTool(
+    'suggest_links',
+    {
+      title: 'Suggest internal links',
+      description:
+        'For one item, finds published items that mention it without linking to it (incoming), and published items it ' +
+        'mentions without linking to them (outgoing). Matches whole titles, plus phrases you add for incoming ' +
+        'mentions, in body text and ACF fields. Low confidence means the title may just be an ordinary word: read ' +
+        'the context before suggesting the link. Read-only.',
+      inputSchema: {
+        post_type: z.string().default('post'),
+        id: z.number().int().positive(),
+        phrases: z
+          .array(z.string().trim().min(3))
+          .max(10)
+          .default([])
+          .describe('Other names for the item, e.g. ["web design", "website design"], matched in any letter case'),
+        limit: z.number().int().min(1).max(100).default(25).describe('Most suggestions per direction'),
+      },
+      annotations: READ_ONLY,
+    },
+    async ({ post_type, id, phrases, limit }) => {
+      try {
+        const route = await site.postTypeRoute(post_type);
+        const [target, loaded] = await Promise.all([
+          wp.get<LinkPost>(`${route}/${id}`, { acf_format: 'standard', _fields: LINK_FIELDS }).then((res) => res.data),
+          loadLinkPosts(wp, site, 'publish'),
+        ]);
+        const published = loaded.flatMap((type) => type.items);
+        const book = new AddressBook(new URL(wp.siteUrl), published);
+        const others = published.filter((post) => post.id !== id);
+        const titles = others.map(titleOf);
+        const textsOf = (post: LinkPost): LinkableText[] =>
+          linkableTexts({ html: post.content?.rendered ?? '', acf: post.acf });
+        const edit = (post: LinkPost): string => `${wp.siteUrl}/wp-admin/post.php?post=${post.id}&action=edit`;
+        const describe = (post: LinkPost, found: Mention): Record<string, unknown> => ({
+          id: post.id,
+          type: post.type,
+          title: titleOf(post),
+          url: post.link,
+          confidence: found.confidence,
+          mention: found.mention,
+          field: found.field,
+          context: found.context,
+          ...(found.plain ? { plain_text_field: true } : {}),
+        });
+        const best = (items: Record<string, unknown>[]): Record<string, unknown>[] => [
+          ...items.filter((item) => item.confidence === 'high'),
+          ...items.filter((item) => item.confidence === 'low'),
+        ];
+
+        // Incoming links only make sense for a page visitors can open.
+        const incoming: Record<string, unknown>[] = [];
+        if (target.status === 'publish') {
+          const longer = longerTitles(titleOf(target), titles);
+          const wanted = [
+            ...phrases.map((text) => ({ text, given: true })),
+            // Nobody links to the home page by its title ("Home").
+            ...(book.isHome(new URL(target.link)) ? [] : [{ text: titleOf(target), given: false }]),
+          ];
+          for (const post of others) {
+            if (linkedIds(post, linksOf(post, wp.siteUrl), book).has(id)) {
+              continue;
+            }
+            const found = findMention(maskPhrases(textsOf(post), longer), wanted);
+            if (found) {
+              incoming.push({ ...describe(post, found), edit_url: edit(post) });
+            }
+          }
+        }
+
+        const outgoing: Record<string, unknown>[] = [];
+        const linked = linkedIds(target, linksOf(target, wp.siteUrl), book);
+        const targetTexts = textsOf(target);
+        for (const post of others) {
+          if (linked.has(post.id) || book.isHome(new URL(post.link))) {
+            continue;
+          }
+          const title = titleOf(post);
+          const masked = maskPhrases(targetTexts, longerTitles(title, [...titles, titleOf(target)]));
+          const found = findMention(masked, [{ text: title, given: false }]);
+          if (found) {
+            outgoing.push(describe(post, found));
+          }
+        }
+
+        const truncated = loaded.filter((type) => type.total > type.items.length).map((type) => type.slug);
+        return jsonResult({
+          item: {
+            id: target.id,
+            type: target.type,
+            status: target.status,
+            title: titleOf(target),
+            edit_url: edit(target),
+          },
+          scanned: Object.fromEntries(loaded.map((type) => [type.slug, type.items.length])),
+          ...(truncated.length > 0
+            ? { scan_note: `Only the newest ${MAX_ITEMS_PER_TYPE} items were read for: ${truncated.join(', ')}.` }
+            : {}),
+          incoming_total: incoming.length,
+          ...(target.status === 'publish'
+            ? {}
+            : { incoming_note: 'Not checked, because the item is not published yet.' }),
+          incoming: best(incoming).slice(0, limit),
+          outgoing_total: outgoing.length,
+          outgoing: best(outgoing).slice(0, limit),
         });
       } catch (error) {
         return toolError(error);

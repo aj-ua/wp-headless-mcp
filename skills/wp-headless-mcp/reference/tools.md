@@ -36,6 +36,7 @@ All profiles:
 | `update_media`      | Set alt text, caption, or title on an existing file; live immediately          |
 | `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content            |
 | `check_links`       | Broken, redirected, and missing internal links, and items nothing links to     |
+| `suggest_links`     | Items that mention each other without a link, in both directions               |
 | `get_menu`          | Navigation menus as a tree (Administrators only)                               |
 
 `dev` profile:

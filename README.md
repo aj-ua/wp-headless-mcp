@@ -4,7 +4,7 @@ An MCP server that lets AI assistants read, and safely help edit, the content of
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, Yoast SEO data, and the WooCommerce catalog) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 238 unit tests.
+> **Status:** feature-complete for its first version and tested against a real WordPress site, with 247 unit tests.
 
 ---
 
@@ -253,6 +253,7 @@ All profiles:
 | `update_media`      | Set alt text, caption, or title on an existing file; live immediately          |
 | `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content            |
 | `check_links`       | Broken, redirected, and missing internal links, and items nothing links to     |
+| `suggest_links`     | Items that mention each other without a link, in both directions               |
 | `get_menu`          | Navigation menus as a tree (Administrators only)                               |
 
 `dev` profile:

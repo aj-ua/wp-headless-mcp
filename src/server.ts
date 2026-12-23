@@ -49,7 +49,7 @@ function buildInstructions(
       ? `You are signed in as "${user?.name ?? 'unknown'}". Post editing tools only create or change drafts and pending items; ` +
         'they never publish or delete. To change a published item, create_draft with copy_from, then share the ' +
         'preview and edit links so a person can review and publish it. To change existing text, use get_stored_html and edit_draft_text, which leave the rest of the item untouched. compare_draft shows what a draft copy changes. Use find_media to reuse an image from the media library before ' +
-        'uploading a new one, and content_audit to find content to improve. check_links finds broken internal links. update_media sets alt text, captions, and ' +
+        'uploading a new one, and content_audit to find content to improve. check_links finds broken internal links, and suggest_links finds places to add one. update_media sets alt text, captions, and ' +
         'titles on existing files; unlike post edits, those changes are live immediately, so tell the user. '
       : '';
   const devHint =
