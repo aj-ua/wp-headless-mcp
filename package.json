@@ -1,7 +1,7 @@
 {
   "name": "wp-headless-mcp",
-  "version": "1.1.0",
-  "description": "MCP server exposing WordPress content, ACF fields, and Yoast SEO data to AI assistants",
+  "version": "1.1.1",
+  "description": "Connect WordPress to AI: content, ACF, Yoast SEO and WooCommerce, with post edits saved as drafts.",
   "mcpName": "io.github.aj-ua/wp-headless-mcp",
   "main": "dist/index.js",
   "scripts": {
@@ -33,12 +33,13 @@
     "headless-wordpress",
     "acf",
     "yoast",
+    "woocommerce",
     "claude",
     "ai"
   ],
   "author": "Andrii Shamardak (https://aj-ua.com/)",
   "license": "MIT",
-  "homepage": "https://github.com/aj-ua/wp-headless-mcp#readme",
+  "homepage": "https://plugins.aj-ua.com/headless-mcp/",
   "repository": {
     "type": "git",
     "url": "git+https://github.com/aj-ua/wp-headless-mcp.git"

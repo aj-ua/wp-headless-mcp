@@ -54,7 +54,7 @@ The server also has an HTTP mode for PWA backends. See the project README.
 ## Create an Application Password (editor and dev profiles)
 
 1. In wp-admin, go to Users → Profile (ideally for a dedicated user with the Editor role).
-2. Under Application Passwords, enter a name such as "MCP" and click Add New Application Password.
+2. Under Application Passwords, enter a name such as "MCP" and click Add Application Password.
 3. Copy the password into the client configuration as `WP_APP_PASSWORD`, with the user's login name as `WP_USER`.
 
 WordPress roles still apply: the server can only do what that user is allowed to do. Menus (`get_menu`) need an Administrator.

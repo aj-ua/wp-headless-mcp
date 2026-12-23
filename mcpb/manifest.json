@@ -12,8 +12,8 @@
     "type": "git",
     "url": "https://github.com/aj-ua/wp-headless-mcp.git"
   },
-  "homepage": "https://github.com/aj-ua/wp-headless-mcp#readme",
-  "documentation": "https://github.com/aj-ua/wp-headless-mcp#readme",
+  "homepage": "https://plugins.aj-ua.com/headless-mcp/",
+  "documentation": "https://plugins.aj-ua.com/headless-mcp/docs/",
   "support": "https://github.com/aj-ua/wp-headless-mcp/issues",
   "icon": "icon.png",
   "license": "MIT",

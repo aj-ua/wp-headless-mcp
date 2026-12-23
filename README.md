@@ -16,6 +16,7 @@
 </p>
 
 <p align="center">
+  <a href="https://plugins.aj-ua.com/headless-mcp/docs/">Documentation</a> ·
   <a href="#quick-start">Quick start</a> ·
   <a href="#what-you-can-ask">What you can ask</a> ·
   <a href="#access-profiles">Access profiles</a> ·
@@ -32,6 +33,8 @@
 - **Safe by default.** Post and page edits are only ever saved as drafts or pending items. It never publishes or deletes anything.
 - **Answers with sources.** Results include page addresses, so the AI can link to where the information came from.
 - **Adapts to the site.** It finds your content types by itself, and shows SEO and shop tools only when the site has them.
+
+See the [product page](https://plugins.aj-ua.com/headless-mcp/) for an overview, or the [documentation](https://plugins.aj-ua.com/headless-mcp/docs/) for step-by-step setup and troubleshooting.
 
 ## Quick start
 
@@ -200,6 +203,8 @@ WordPress's own user roles still apply: the AI can only do what the signed-in us
 | `wp://site/info`        | Site, organization, post types, taxonomies, and detected features (JSON) |
 | `wp://post/{type}/{id}` | One item as Markdown, including ACF fields                               |
 | `wp://page/{slug}`      | One page as Markdown, including ACF fields                               |
+
+Listings show the 20 newest items per content type and up to 50 pages. Content the site refuses to list is left out, and the reason goes to the server log.
 
 **Prompts**
 

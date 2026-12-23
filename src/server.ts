@@ -24,7 +24,7 @@ import { PostService } from './wp/posts.js';
 import { SiteModel } from './wp/site-model.js';
 import { WooCatalog } from './wp/woo.js';
 
-export const VERSION = '1.1.0';
+export const VERSION = '1.1.1';
 
 const NO_FEATURES: SiteFeatures = detectFeatures([]);
 

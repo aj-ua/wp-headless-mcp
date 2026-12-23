@@ -1,6 +1,6 @@
 # Tools, resources, and prompts
 
-Which tools appear depends on the profile (`public`, `editor`, or `dev`) and on the site: custom post type tools are generated per type, and SEO tools only appear when the site runs Yoast SEO, and shop tools when it runs WooCommerce.
+Which tools appear depends on the profile (`public`, `editor`, or `dev`) and on the site: custom post type tools are generated per type, SEO tools only appear when the site runs Yoast SEO, and shop tools only when it runs WooCommerce. If a setting is wrong or the login fails, `setup_help` is the only tool.
 
 ## Tools
 
@@ -57,6 +57,8 @@ All profiles:
 | `wp://site/info`        | Site, organization, post types, taxonomies, and detected features (JSON) |
 | `wp://post/{type}/{id}` | One item as Markdown, including ACF fields                               |
 | `wp://page/{slug}`      | One page as Markdown, including ACF fields                               |
+
+Listings show the 20 newest items per content type and up to 50 pages. Content the site refuses to list is left out, and the reason goes to the server log.
 
 ## Prompts
 
