@@ -1,7 +1,7 @@
 {
   "manifest_version": "0.3",
   "name": "wp-headless-mcp",
-  "display_name": "WordPress Headless",
+  "display_name": "GoodForge Headless MCP for WordPress",
   "description": "Read WordPress content, ACF fields, Yoast SEO data, and WooCommerce products, and safely edit drafts.",
   "long_description": "Ask questions about a WordPress site, or get help with its content, in plain language.\n\n- **public**: reads published content. No login needed.\n- **editor**: adds drafts, media, and content audits. Post edits are always saved as drafts for a person to review. Nothing is published or deleted.\n- **dev**: adds schemas, TypeScript types, and site checks.\n\nThe editor and dev levels need a WordPress Application Password (wp-admin → Users → Profile → Application Passwords), ideally for a separate user with the Editor role.",
   "author": {

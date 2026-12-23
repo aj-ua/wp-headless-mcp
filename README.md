@@ -1,6 +1,6 @@
-# wp-headless-mcp
+# GoodForge Headless MCP for WordPress
 
-An MCP server that lets AI assistants read, and safely help edit, the content of a WordPress website.
+An MCP server that lets AI assistants read, and safely help edit, the content of a WordPress website. The npm package is `wp-headless-mcp`.
 
 It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, Yoast SEO data, and the WooCommerce catalog) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
 
