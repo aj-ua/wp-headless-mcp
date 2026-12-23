@@ -2,7 +2,8 @@
 import { StdioServerTransport } from '@modelcontextprotocol/sdk/server/stdio.js';
 import { loadConfig } from './config.js';
 import { startHttpServer } from './http.js';
-import { createServerFactory } from './server.js';
+import { createServerFactory, VERSION } from './server.js';
+import { createSetupHelpServer } from './tools/setup-help.js';
 
 async function main(): Promise<void> {
   const config = loadConfig();
@@ -28,7 +29,13 @@ async function main(): Promise<void> {
   console.error(`wp-headless-mcp running on stdio (profile: ${config.profile}, site: ${config.wpUrl})`);
 }
 
-main().catch((error: unknown) => {
+main().catch(async (error: unknown) => {
   console.error(error);
-  process.exit(1);
+  // An HTTP server should stop on a wrong setup. In stdio mode the client would only show
+  // "connection closed", so explain the problem in the chat instead.
+  if (process.env.MCP_TRANSPORT?.trim() === 'http') {
+    process.exit(1);
+  }
+  const help = createSetupHelpServer(VERSION, error, async () => createServerFactory(loadConfig()));
+  await help.connect(new StdioServerTransport());
 });

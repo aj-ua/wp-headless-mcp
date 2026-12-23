@@ -1,11 +1,13 @@
 {
   "name": "wp-headless-mcp",
-  "version": "1.0.5",
+  "version": "1.1.0",
   "description": "MCP server exposing WordPress content, ACF fields, and Yoast SEO data to AI assistants",
   "mcpName": "io.github.aj-ua/wp-headless-mcp",
   "main": "dist/index.js",
   "scripts": {
     "build": "node ./node_modules/typescript7/bin/tsc",
+    "build:mcpb": "npm run clean && npm run build && node scripts/build-mcpb.mjs",
+    "test:mcpb": "npm run build:mcpb && node scripts/smoke-mcpb.mjs",
     "clean": "node -e \"require('fs').rmSync('dist', { recursive: true, force: true })\"",
     "dev": "tsx --env-file-if-exists=.env src/index.ts",
     "start": "node --env-file-if-exists=.env dist/index.js",

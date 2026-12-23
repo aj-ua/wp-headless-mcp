@@ -41,6 +41,13 @@ export async function verifyUser(wp: WpClient, profile: Profile): Promise<Curren
     // endpoint from anonymous requests (Wordfence's "prevent username discovery").
     const loginFailed =
       error instanceof WpApiError && (error.status === 401 || (error.status === 404 && error.code === 'rest_no_route'));
+    if (loginFailed && error.redirectedTo) {
+      throw new Error(
+        `${wp.siteUrl} redirects to ${error.redirectedTo}, and the login is not sent along. ` +
+          `Use ${error.redirectedTo} as the site address (WP_URL).`,
+        { cause: error },
+      );
+    }
     if (loginFailed) {
       throw new Error(
         `WordPress did not accept the login for WP_USER "${wp.username ?? ''}". Check the Application Password. ` +

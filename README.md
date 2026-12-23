@@ -1,157 +1,53 @@
-# wp-headless-mcp
+<p align="center">
+  <img src="https://raw.githubusercontent.com/aj-ua/wp-headless-mcp/HEAD/mcpb/icon.png" alt="" width="96" height="96">
+</p>
 
-An MCP server that lets AI assistants read, and safely help edit, the content of a WordPress website.
+<h1 align="center">GoodForge Headless MCP for WordPress</h1>
 
-It connects a company's WordPress site (pages, posts, custom post types like projects or services, ACF fields, Yoast SEO data, and the WooCommerce catalog) to AI clients such as Claude. Then people can ask questions about the site, or get help with its content, in plain language.
+<p align="center">
+  Ask AI about your WordPress site, and let it help with the content. Safely.
+</p>
 
-> **Status:** feature-complete for its first version and tested against a real WordPress site, with 247 unit tests.
+<p align="center">
+  <a href="https://www.npmjs.com/package/wp-headless-mcp"><img src="https://img.shields.io/npm/v/wp-headless-mcp?color=ff7a1a" alt="npm version"></a>
+  <a href="https://github.com/aj-ua/wp-headless-mcp/releases/latest"><img src="https://img.shields.io/badge/Claude_Desktop-one--click_install-ff7a1a" alt="One-click install for Claude Desktop"></a>
+  <a href="#site-requirements"><img src="https://img.shields.io/badge/WordPress_plugin-not_needed-15171c" alt="No WordPress plugin needed"></a>
+  <a href="LICENSE"><img src="https://img.shields.io/npm/l/wp-headless-mcp?color=15171c" alt="MIT license"></a>
+</p>
+
+<p align="center">
+  <a href="#quick-start">Quick start</a> ·
+  <a href="#what-you-can-ask">What you can ask</a> ·
+  <a href="#access-profiles">Access profiles</a> ·
+  <a href="#tools">Tools</a> ·
+  <a href="#configuration">Configuration</a> ·
+  <a href="#setup-and-custom-work">Custom work</a>
+</p>
 
 ---
 
-## What is MCP?
+`wp-headless-mcp` is an [MCP](https://modelcontextprotocol.io) server that connects a WordPress site to Claude and other AI assistants. It covers pages, posts, custom post types, ACF fields, Yoast SEO data, and the WooCommerce catalog.
 
-The [Model Context Protocol](https://modelcontextprotocol.io) is an open standard for connecting AI assistants to data and tools. An MCP server describes what it can do as:
+- **No plugin to install.** It uses the standard WordPress REST API.
+- **Safe by default.** Post and page edits are only ever saved as drafts or pending items. It never publishes or deletes anything.
+- **Answers with sources.** Results include page addresses, so the AI can link to where the information came from.
+- **Adapts to the site.** It finds your content types by itself, and shows SEO and shop tools only when the site has them.
 
-- **Tools:** actions the AI can call, like "search the site" or "list recent projects".
-- **Resources:** content the AI can read, like a specific page or the site's content model.
-- **Prompts:** reusable task templates, like "review this page's SEO".
+## Quick start
 
-Any MCP-compatible client (Claude Desktop, Claude Code, the Claude API, and others) can use the same server without custom integration work.
+### Claude Desktop
 
-## The problem it solves
+One-click install for macOS and Windows, with nothing else to install:
 
-Many companies already keep their website content in WordPress: services, case studies, team members, FAQs, products. When they build something new on top of it, like a **Progressive Web App (PWA)**, that content is often:
+1. Download [**wp-headless-mcp.mcpb**](https://github.com/aj-ua/wp-headless-mcp/releases/latest/download/wp-headless-mcp.mcpb).
+2. Open the file with Claude Desktop, or go to Settings → Extensions and drag it in, then click Install.
+3. Enter your site address. To edit content too, set the access level to `editor` and add a WordPress username and [Application Password](#application-password).
 
-- **Hard for AI to use.** A chatbot or assistant needs grounded, current answers, not guesses. Wiring an LLM to the WordPress REST API by hand is repetitive and easy to get wrong.
-- **Locked behind admin screens.** Content and marketing staff can't quickly ask "which pages have no meta description?" or "draft a post about our new service".
-- **Undocumented for developers.** PWA developers have to discover post types, ACF field structures, and REST payloads by trial and error.
+Then ask: _"What's on my WordPress site?"_
 
-`wp-headless-mcp` gives all of these people one well-defined, safe AI gateway to the site.
+If something in the form is wrong, or the site can't be reached, ask Claude about your site anyway: it will tell you what to fix. If a changed setting has no effect, restart Claude Desktop. To update, download and open the new file. One install connects to one site.
 
-## How it fits with a PWA
-
-```
-                    ┌────────────────────────────┐
-                    │     WordPress website      │
-                    │  pages · projects · ACF ·  │
-                    │  · Yoast SEO               │
-                    └─────────────┬──────────────┘
-                                  │ REST API
-              ┌───────────────────┴───────────────────┐
-              │                                       │
-     PWA user interface                        wp-headless-mcp
-  (reads REST API directly:                  (AI layer: tools,
-   pages, lists, images)                     resources, prompts)
-                                                      │
-                               ┌──────────────────────┼──────────────────────┐
-                               │                      │                      │
-                      AI assistant in the PWA   Content team in      Developers in
-                      (via the PWA backend      Claude Desktop       Claude Code
-                       and the Claude API)
-```
-
-The PWA keeps reading content from WordPress directly for its normal screens. The MCP server sits next to it and powers the **AI features**, plus the tools around the site.
-
-## Who it's for
-
-### Website visitors (through the PWA)
-
-An AI assistant inside the PWA that answers questions using the company's own content and links to the source page.
-
-- "What services do you offer for product design?"
-- "Show me projects you've done for retail companies."
-- "How can I get in touch?"
-- "Do you have a blue hoodie under $50?" (sites with a WooCommerce shop)
-
-It only sees published, public content and can't change anything.
-
-### Content and marketing team
-
-Staff connect Claude Desktop to the site and work with content conversationally.
-
-- "Which projects are missing a featured image or SEO description?"
-- "Draft a case study for our latest project in the same style as the others."
-- "Update the subtitle on the Acme project." (saved as a draft for review)
-
-Changes to posts, pages, and custom post types are always saved as **drafts or pending review**. The AI never publishes or deletes content. Media has no draft state, so alt text, caption, and title changes on media files are live immediately; existing text is only replaced when explicitly requested.
-
-### PWA developers
-
-Developers connect Claude Code while building the PWA.
-
-- "What post types and ACF fields does this site have?"
-- "Generate TypeScript types for the project post type, including its ACF fields."
-- "Show me a sample REST payload for a project."
-- "Does this site meet the requirements for headless use?"
-
-### Agencies and freelancers
-
-The server isn't tied to one website. Point it at any WordPress site that meets the [site requirements](#site-requirements) to add AI features for a client, audit content, or speed up headless builds. Need help with a client project? See [setup and custom work](#setup-and-custom-work).
-
-## What it offers
-
-| Area            | Capabilities                                                                                                                             | Profile                          |
-| --------------- | ---------------------------------------------------------------------------------------------------------------------------------------- | -------------------------------- |
-| Content         | Search across the site, including ACF fields; get or list posts, pages, and custom post types; categories and tags; Markdown output      | All                              |
-| ACF             | Custom field values on any item, with labels and types from `acf-json`                                                                   | All                              |
-| Company info    | Site name, tagline, organization details and social profiles (from Yoast), and the home page text                                        | All                              |
-| SEO             | Yoast titles, descriptions, canonical URLs, social images; per-page review and a site-wide issue scan                                    | All (when Yoast is active)       |
-| Shop            | WooCommerce products with prices, sales, stock, attributes, and variations; search and filters                                           | All (when WooCommerce is active) |
-| Editing         | Create and update drafts, copy published items into drafts, update ACF fields, find, upload, and describe media, list and compare drafts | `editor`                         |
-| Audit           | Missing featured images, alt text, meta descriptions, excerpts, stale content, and broken internal links                                 | `editor`                         |
-| Developer tools | Content model, ACF schema, sample payloads, TypeScript type generation, site requirement and health checks                               | `dev`                            |
-| Prompts         | Answer a visitor, SEO review, write a blog draft, weekly content report                                                                  | All / `editor`                   |
-
-## Access profiles
-
-One server, three profiles. The profile decides which tools exist at all, so a public deployment can't expose editing tools even by mistake.
-
-| Profile  | For                        | Can do                                                                               |
-| -------- | -------------------------- | ------------------------------------------------------------------------------------ |
-| `public` | AI assistant in the PWA    | Read published content. Never signs in, even if credentials are set                  |
-| `editor` | Content and marketing team | Read, plus create and update drafts, audits, and menus (menus need an Administrator) |
-| `dev`    | Developers                 | Read, plus schemas, type generation, payload samples, and site checks                |
-
-The `editor` and `dev` profiles sign in with a WordPress **Application Password**, so WordPress's own user roles and permissions still apply. The server checks the login and the user's capabilities at startup.
-
-## Design principles
-
-- **No plugin required.** The server reads only the standard WordPress REST API, so nothing extra needs installing on the client's site.
-- **Safe by default.** Read-only for the public. Drafts only for editors: published items can't be changed, only copied into a draft for review. The one live edit is text on media files (alt text, caption, title), and existing text is kept unless overwriting is requested. No delete actions anywhere.
-- **Grounded answers.** Tools return source URLs so the AI can cite where information came from.
-- **Small, clean responses.** HTML is converted to Markdown and unused metadata is removed, which keeps AI responses fast and inexpensive.
-- **Works across sites.** Post types and REST routes are discovered automatically, not hardcoded. Optional integrations such as Yoast SEO and WooCommerce only appear when the site has them.
-
-## Site requirements
-
-To work fully, a WordPress site should:
-
-1. Register custom post types that AI clients should see with `show_in_rest => true`.
-2. Save ACF field groups to the theme's `acf-json` folder.
-3. Turn on **"Show in REST API"** for ACF field groups that hold public content.
-4. Keep Application Passwords enabled (the WordPress default) for the editor and dev profiles. Security plugins such as Wordfence can turn them off.
-
-The `dev` profile's `check_site_requirements` tool checks these for you.
-
-**Known limits:** ACF options pages (site-wide settings like phone and email) aren't reachable through the REST API, and menus need a signed-in Administrator. For WooCommerce, the server reads only the public catalog: never carts, orders, or customers. Exact stock counts appear only when the shop displays them, and prices, stock, and variations can't be edited or copied into drafts.
-
-## Getting started
-
-Requirements: Node.js 22 or newer, and a WordPress site whose REST API is reachable.
-
-There's nothing to install: MCP clients start the server with `npx -y wp-headless-mcp` and pass the settings as environment variables. Set at least `WP_URL`. For the editor or dev profile, also create an Application Password (wp-admin → Users → Profile → Application Passwords, ideally for a dedicated user with the Editor role) and set `WP_USER` and `WP_APP_PASSWORD`. All settings: [Configuration](#configuration).
-
-The server is also listed in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.aj-ua/wp-headless-mcp`.
-
-### Try it in the MCP Inspector
-
-```
-npx @modelcontextprotocol/inspector -e WP_URL=https://example.com -- npx -y wp-headless-mcp
-```
-
-The Inspector opens in the browser. Click Connect, then try the tools, resources, and prompts.
-
-### Connect Claude Code
+### Claude Code
 
 ```
 claude mcp add wp-headless-mcp -e WP_URL=https://example.com -- npx -y wp-headless-mcp
@@ -159,9 +55,12 @@ claude mcp add wp-headless-mcp -e WP_URL=https://example.com -- npx -y wp-headle
 
 Add `-e MCP_PROFILE=editor -e WP_USER=... -e WP_APP_PASSWORD=...` for the editing tools.
 
-### Connect Claude Desktop
+### Other clients, or several sites
 
-Add the server to `~/Library/Application Support/Claude/claude_desktop_config.json` (macOS), then restart Claude Desktop:
+This needs Node.js 22 or newer. Add one entry per site to the client's MCP configuration. In Claude Desktop on macOS, that's `~/Library/Application Support/Claude/claude_desktop_config.json`.
+
+<details>
+<summary><strong>Show the configuration</strong></summary>
 
 ```json
 {
@@ -181,47 +80,63 @@ Add the server to `~/Library/Application Support/Claude/claude_desktop_config.js
 }
 ```
 
-### Add the agent skill (optional)
+</details>
 
-[`skills/wp-headless-mcp`](skills/wp-headless-mcp/SKILL.md) is an agent skill that teaches the AI when and how to use the server: getting oriented on a site, editing through draft copies, SEO reviews, content audits, and PWA development. Install it for all your Claude Code projects:
+To try it in the browser first, use the MCP Inspector:
 
 ```
-git clone https://github.com/aj-ua/wp-headless-mcp.git
-cp -r wp-headless-mcp/skills/wp-headless-mcp ~/.claude/skills/
+npx @modelcontextprotocol/inspector -e WP_URL=https://example.com -- npx -y wp-headless-mcp
 ```
 
-Or copy it into a project's `.claude/skills/` folder. Other agents that support skills (`SKILL.md`) can use the same folder.
+The server is also in the [MCP Registry](https://registry.modelcontextprotocol.io) as `io.github.aj-ua/wp-headless-mcp`.
 
-### Connect a PWA backend
+### Application Password
 
-Run the server in HTTP mode and call it from the backend. Setup, security, and runnable Claude API examples: [docs/PWA_BACKEND.md](docs/PWA_BACKEND.md).
+The `editor` and `dev` profiles need one. In wp-admin, go to Users → Profile → Application Passwords and create it, ideally for a separate user with the Editor role. It isn't the login password, and you can revoke it at any time.
 
-## Configuration
+## What you can ask
 
-All settings are environment variables. MCP clients pass them when they start the server (`-e` in Claude Code, `env` in Claude Desktop). When running from source, the npm scripts also read `.env`.
+**Content and marketing teams**
 
-| Variable                        | Default     | Purpose                                                                                                                     |
-| ------------------------------- | ----------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `WP_URL`                        | required    | Site base URL, for example `https://example.com`                                                                            |
-| `WP_USER`                       | —           | Application Password user (editor and dev profiles)                                                                         |
-| `WP_APP_PASSWORD`               | —           | Application Password                                                                                                        |
-| `MCP_PROFILE`                   | `public`    | `public`, `editor`, or `dev`                                                                                                |
-| `WP_CACHE_TTL`                  | `60`        | Seconds to cache GET requests; `0` turns caching off                                                                        |
-| `ACF_JSON_PATH`                 | —           | Path to the theme's `acf-json` folder, for ACF labels, schemas, and TypeScript types                                        |
-| `MCP_CPTS`                      | `auto`      | Custom post type tools: `auto`, `none`, or JSON such as `[{"postType":"project","singular":"project","plural":"projects"}]` |
-| `MCP_TRANSPORT`                 | `stdio`     | `stdio` for local clients, `http` for remote clients                                                                        |
-| `MCP_HTTP_TOKEN`                | —           | Bearer token for HTTP mode, at least 32 characters (`openssl rand -hex 32`)                                                 |
-| `MCP_HTTP_HOST`                 | `127.0.0.1` | HTTP bind address; use `0.0.0.0` only behind an HTTPS reverse proxy                                                         |
-| `MCP_HTTP_PORT`                 | `3333`      | HTTP port                                                                                                                   |
-| `MCP_HTTP_SESSIONS`             | `false`     | `true` keeps one session per client; default is stateless                                                                   |
-| `MCP_HTTP_SESSION_IDLE_MINUTES` | `30`        | Idle session timeout                                                                                                        |
-| `MCP_HTTP_ALLOWED_ORIGINS`      | —           | Comma-separated browser origins allowed by CORS; empty means server-to-server only                                          |
+- "Which projects are missing a featured image or SEO description?"
+- "Draft a case study for our latest project in the same style as the others."
+- "Which pages mention our web design service without linking to it?"
 
-## Reference
+**Developers**
 
-### Tools
+- "What post types and ACF fields does this site have?"
+- "Generate TypeScript types for the project post type, including its ACF fields."
+- "Does this site meet the requirements for headless use?"
 
-All profiles:
+**Website visitors**, through an assistant in your own app
+
+- "Show me projects you've done for retail companies."
+- "Do you have a blue hoodie under $50?"
+
+Building that assistant? The server has an HTTP mode for app backends. See [docs/PWA_BACKEND.md](docs/PWA_BACKEND.md) for setup, security, and runnable Claude API examples.
+
+## Access profiles
+
+The profile decides which tools exist at all, so a public setup can't expose editing tools even by mistake.
+
+| Profile  | For                        | Can do                                                                               |
+| -------- | -------------------------- | ------------------------------------------------------------------------------------ |
+| `public` | AI assistant in your app   | Read published content. Never signs in, even if credentials are set                  |
+| `editor` | Content and marketing team | Read, plus create and update drafts, audits, and menus (menus need an Administrator) |
+| `dev`    | Developers                 | Read, plus schemas, type generation, payload samples, and site checks                |
+
+WordPress's own user roles still apply: the AI can only do what the signed-in user is allowed to do.
+
+**What editing means here**
+
+- Published items can't be changed, only copied into a draft for a person to review and publish.
+- The one live edit is text on media files (alt text, caption, title), because media has no draft state. Existing text is kept unless you ask to replace it.
+- There are no delete actions.
+
+## Tools
+
+<details>
+<summary><strong>Reading: every profile</strong></summary>
 
 | Tool                         | What it does                                                                                       |
 | ---------------------------- | -------------------------------------------------------------------------------------------------- |
@@ -237,7 +152,10 @@ All profiles:
 | `list_products`              | Shop products by keyword, category, attribute, price, sale, or stock (WooCommerce only)            |
 | `get_product`                | One product with price, stock, attributes, and variations (WooCommerce only)                       |
 
-`editor` profile:
+</details>
+
+<details>
+<summary><strong>Editing and audits: <code>editor</code></strong></summary>
 
 | Tool                | What it does                                                                   |
 | ------------------- | ------------------------------------------------------------------------------ |
@@ -256,7 +174,10 @@ All profiles:
 | `suggest_links`     | Items that mention each other without a link, in both directions               |
 | `get_menu`          | Navigation menus as a tree (Administrators only)                               |
 
-`dev` profile:
+</details>
+
+<details>
+<summary><strong>Developer tools: <code>dev</code></strong></summary>
 
 | Tool                      | What it does                                                                       |
 | ------------------------- | ---------------------------------------------------------------------------------- |
@@ -264,10 +185,15 @@ All profiles:
 | `get_acf_schema`          | Full ACF field definitions                                                         |
 | `sample_payload`          | Raw REST JSON for a content route                                                  |
 | `generate_ts_types`       | TypeScript interfaces for a post type, in `standard` or `light` ACF format         |
-| `check_site_requirements` | Checks the site requirements above                                                 |
+| `check_site_requirements` | Checks the [site requirements](#site-requirements)                                 |
 | `site_health`             | WordPress version, namespaces, plugins, HTTPS, timezone, and CORS for a PWA origin |
 
-### Resources
+</details>
+
+<details>
+<summary><strong>Resources and prompts</strong></summary>
+
+**Resources**
 
 | URI                     | Content                                                                  |
 | ----------------------- | ------------------------------------------------------------------------ |
@@ -275,7 +201,7 @@ All profiles:
 | `wp://post/{type}/{id}` | One item as Markdown, including ACF fields                               |
 | `wp://page/{slug}`      | One page as Markdown, including ACF fields                               |
 
-### Prompts
+**Prompts**
 
 | Prompt                    | Profile          | What it does                                              |
 | ------------------------- | ---------------- | --------------------------------------------------------- |
@@ -284,54 +210,66 @@ All profiles:
 | `write_blog_draft`        | `editor`         | Writes a post in the site's style and saves it as a draft |
 | `weekly_content_report`   | `editor`         | Recent changes, drafts waiting for review, and top issues |
 
-## Development
+</details>
 
-### Run from source
+If a setting is wrong or the login fails, the server starts with a single tool, `setup_help`, which explains the problem and how to fix it. In HTTP mode, the server stops with the error instead.
+
+### Agent skill (optional)
+
+[`skills/wp-headless-mcp`](skills/wp-headless-mcp/SKILL.md) is an agent skill that teaches the AI when and how to use the server: getting oriented on a site, editing through draft copies, SEO reviews, content audits, and PWA development. Install it for all your Claude Code projects:
 
 ```
 git clone https://github.com/aj-ua/wp-headless-mcp.git
-cd wp-headless-mcp
-npm install
-cp .env.example .env
-npm run build
+cp -r wp-headless-mcp/skills/wp-headless-mcp ~/.claude/skills/
 ```
 
-Edit `.env` and set at least `WP_URL`. `npm start`, `npm run dev`, and `npm run inspect` read it. To connect an MCP client to your local build, use `node /absolute/path/to/wp-headless-mcp/dist/index.js` in place of `npx -y wp-headless-mcp`, and pass the settings as environment variables.
+Or copy it into a project's `.claude/skills/` folder. Other agents that support skills (`SKILL.md`) can use the same folder.
 
-### Scripts
+## Configuration
 
-| Command                                  | What it does                                                                          |
-| ---------------------------------------- | ------------------------------------------------------------------------------------- |
-| `npm run dev`                            | Run from source with `tsx` (stdio)                                                    |
-| `npm run build` / `npm start`            | Compile to `dist/` and run it                                                         |
-| `npm run inspect`                        | Open the MCP Inspector against the source                                             |
-| `npm test`                               | Unit tests (vitest), no network needed                                                |
-| `npm run lint` / `npm run format`        | ESLint and Prettier                                                                   |
-| `npm run check`                          | Everything CI should run: type checks, lint, formatting, and tests                    |
-| `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md)) |
+All settings are environment variables. In the Claude Desktop extension, the form sets the main ones.
 
-The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type checks use TypeScript 7 (installed as `typescript7`). TypeScript 6.0 is also installed, only for ESLint and the type-generator test, because `typescript-eslint` and TypeScript's JavaScript API don't support TypeScript 7 yet.
+| Variable          | Default  | Purpose                                                                                                                     |
+| ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
+| `WP_URL`          | required | Site base URL, for example `https://example.com`                                                                            |
+| `WP_USER`         | —        | Application Password user (editor and dev profiles)                                                                         |
+| `WP_APP_PASSWORD` | —        | Application Password                                                                                                        |
+| `MCP_PROFILE`     | `public` | `public`, `editor`, or `dev`                                                                                                |
+| `WP_CACHE_TTL`    | `60`     | Seconds to cache GET requests; `0` turns caching off                                                                        |
+| `ACF_JSON_PATH`   | —        | Path to the theme's `acf-json` folder, for ACF labels, schemas, and TypeScript types                                        |
+| `MCP_CPTS`        | `auto`   | Custom post type tools: `auto`, `none`, or JSON such as `[{"postType":"project","singular":"project","plural":"projects"}]` |
 
-### Releasing
+<details>
+<summary><strong>HTTP mode settings</strong></summary>
 
-1. On a branch from `develop`, set the new version with `npm version <version> --no-git-tag-version`, then in `server.json` (both `version` fields) and `src/server.ts`.
-2. Merge it into `develop`, then open a PR from `develop` into `main` and merge it.
-3. Tag the merge commit on `main` as `v<version>` and push the tag.
+| Variable                        | Default     | Purpose                                                                            |
+| ------------------------------- | ----------- | ---------------------------------------------------------------------------------- |
+| `MCP_TRANSPORT`                 | `stdio`     | `stdio` for local clients, `http` for remote clients                               |
+| `MCP_HTTP_TOKEN`                | —           | Bearer token for HTTP mode, at least 32 characters (`openssl rand -hex 32`)        |
+| `MCP_HTTP_HOST`                 | `127.0.0.1` | HTTP bind address; use `0.0.0.0` only behind an HTTPS reverse proxy                |
+| `MCP_HTTP_PORT`                 | `3333`      | HTTP port                                                                          |
+| `MCP_HTTP_SESSIONS`             | `false`     | `true` keeps one session per client; default is stateless                          |
+| `MCP_HTTP_SESSION_IDLE_MINUTES` | `30`        | Idle session timeout                                                               |
+| `MCP_HTTP_ALLOWED_ORIGINS`      | —           | Comma-separated browser origins allowed by CORS; empty means server-to-server only |
 
-The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, runs `npm run check`, and publishes to npm and the MCP Registry. If one job fails, re-run only the failed jobs, because a published version can't be published again.
+</details>
 
-## Roadmap
+## Site requirements
 
-- Remove the TypeScript 6.0.3 copy once `typescript-eslint` supports TypeScript 7.
-- Test Claude's MCP connector ([option A](docs/PWA_BACKEND.md)) once the server runs at a public HTTPS address.
+The server works with any WordPress site whose REST API is reachable. To get everything out of it:
 
-## Tech stack
+1. Register custom post types that AI clients should see with `show_in_rest => true`.
+2. Save ACF field groups to the theme's `acf-json` folder.
+3. Turn on **"Show in REST API"** for ACF field groups that hold public content.
+4. Keep Application Passwords enabled (the WordPress default) for the editor and dev profiles. Security plugins such as Wordfence can turn them off.
 
-- TypeScript on Node.js 22
-- [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) and `zod`
-- `turndown` for HTML to Markdown
-- WordPress REST API (core, ACF, Yoast) and the WooCommerce Store API
-- vitest, ESLint (`typescript-eslint`), and Prettier
+The `dev` profile's `check_site_requirements` tool checks these for you.
+
+**Known limits**
+
+- **ACF options pages** (site-wide settings such as phone and email) aren't available through the REST API.
+- **Menus** need a signed-in Administrator.
+- **WooCommerce** is read-only and covers the public catalog, never carts, orders, or customers. Exact stock counts appear only when the shop displays them, and prices, stock, and variations can't be edited or copied into drafts.
 
 ## Setup and custom work
 
@@ -343,6 +281,69 @@ I build and maintain `wp-headless-mcp`, and I'm available for paid work around i
 - **Team onboarding:** help your content team use it day to day in Claude Desktop.
 
 Get in touch through [aj-ua.com](https://aj-ua.com/) or [LinkedIn](https://www.linkedin.com/in/andrii-shamardak-65153b106/).
+
+## Development
+
+<details>
+<summary><strong>Run from source</strong></summary>
+
+```
+git clone https://github.com/aj-ua/wp-headless-mcp.git
+cd wp-headless-mcp
+npm install
+cp .env.example .env
+npm run build
+```
+
+Edit `.env` and set at least `WP_URL`. `npm start`, `npm run dev`, and `npm run inspect` read it. To connect an MCP client to your local build, use `node /absolute/path/to/wp-headless-mcp/dist/index.js` in place of `npx -y wp-headless-mcp`, and pass the settings as environment variables.
+
+</details>
+
+<details>
+<summary><strong>Scripts and tests</strong></summary>
+
+| Command                                  | What it does                                                                                   |
+| ---------------------------------------- | ---------------------------------------------------------------------------------------------- |
+| `npm run dev`                            | Run from source with `tsx` (stdio)                                                             |
+| `npm run build` / `npm start`            | Compile to `dist/` and run it                                                                  |
+| `npm run build:mcpb`                     | Build the Claude Desktop extension into `build/` (downloads Anthropic's packaging tool)        |
+| `npm run test:mcpb`                      | Build the extension, then start it against a small fake WordPress site and check that it works |
+| `npm run inspect`                        | Open the MCP Inspector against the source                                                      |
+| `npm test`                               | Unit tests (vitest), no network needed                                                         |
+| `npm run lint` / `npm run format`        | ESLint and Prettier                                                                            |
+| `npm run check`                          | Everything CI should run: type checks, lint, formatting, and tests                             |
+| `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md))          |
+
+The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type checks use TypeScript 7 (installed as `typescript7`). TypeScript 6.0 is also installed, only for ESLint and the type-generator test, because `typescript-eslint` and TypeScript's JavaScript API don't support TypeScript 7 yet.
+
+</details>
+
+<details>
+<summary><strong>Releasing</strong></summary>
+
+1. On a branch from `develop`, set the new version with `npm version <version> --no-git-tag-version`, then in `server.json` (both `version` fields) and `src/server.ts`.
+2. Merge it into `develop`, then open a PR from `develop` into `main` and merge it.
+3. Tag the merge commit on `main` as `v<version>` and push the tag.
+
+The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, runs `npm run check`, publishes to npm and the MCP Registry, and creates a GitHub Release with the Claude Desktop extension. If one job fails, re-run only the failed jobs, because a published version can't be published again.
+
+</details>
+
+<details>
+<summary><strong>Tech stack and roadmap</strong></summary>
+
+- TypeScript on Node.js 22
+- [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) and `zod`
+- `turndown` for HTML to Markdown
+- WordPress REST API (core, ACF, Yoast) and the WooCommerce Store API
+- vitest, ESLint (`typescript-eslint`), and Prettier
+
+**Roadmap**
+
+- Remove the TypeScript 6.0.3 copy once `typescript-eslint` supports TypeScript 7.
+- Test Claude's MCP connector ([option A](docs/PWA_BACKEND.md)) once the server runs at a public HTTPS address.
+
+</details>
 
 ## License
 

@@ -6,6 +6,8 @@ The user sets everything up in their MCP client's configuration. Show them the s
 
 Requirements: Node.js 22 or newer, and a WordPress site whose REST API is reachable.
 
+Claude Desktop, one-click: download [`wp-headless-mcp.mcpb`](https://github.com/aj-ua/wp-headless-mcp/releases/latest/download/wp-headless-mcp.mcpb), open it with Claude Desktop, and fill in the form. It includes everything, so Node.js isn't needed. One install connects to one site.
+
 Claude Code:
 
 ```
@@ -14,7 +16,7 @@ claude mcp add wp-headless-mcp -e WP_URL=https://<your-site> -- npx -y wp-headle
 
 Add `-e MCP_PROFILE=editor -e WP_USER=<user> -e WP_APP_PASSWORD=<application password>` for the editing tools.
 
-Claude Desktop, Cursor, and other clients that use an `mcpServers` JSON config (in Claude Desktop on macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`):
+Cursor, Claude Desktop with several sites, and other clients that use an `mcpServers` JSON config (in Claude Desktop on macOS: `~/Library/Application Support/Claude/claude_desktop_config.json`):
 
 ```json
 {
@@ -68,9 +70,10 @@ In the dev profile, `check_site_requirements` checks these.
 
 ## Common problems
 
-- **No tools at all:** the server isn't connected, or it failed to start. Check that Node.js 22 or newer is installed and that `WP_URL` is set.
+- **Only a `setup_help` tool:** the server started, but a setting is wrong or the site can't be reached. Call `setup_help` for the problem and the fix. After correcting the settings, the user restarts the client.
+- **No tools at all:** the server isn't connected, or it failed to start. Check that Node.js 22 or newer is installed.
 - **Only read tools, no editing tools:** the profile is `public`. Set `MCP_PROFILE=editor` and add the Application Password.
-- **Login fails at startup:** wrong user or password, or Application Passwords are turned off (see "What the site needs").
+- **Login fails:** wrong user or password, or Application Passwords are turned off (see "What the site needs").
 - **A custom post type is missing:** it isn't registered with `show_in_rest => true`.
 - **ACF fields are missing from results:** the field group doesn't have "Show in REST API" turned on.
 - **No SEO tools:** the site doesn't run Yoast SEO. The server only shows SEO tools when it detects Yoast.
