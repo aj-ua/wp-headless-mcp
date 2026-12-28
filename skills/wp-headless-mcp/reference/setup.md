@@ -8,7 +8,16 @@ Requirements: Node.js 24 or newer, and a WordPress site whose REST API is reacha
 
 Claude Desktop, one-click: download [`wp-headless-mcp.mcpb`](https://github.com/aj-ua/wp-headless-mcp/releases/latest/download/wp-headless-mcp.mcpb), open it with Claude Desktop, and fill in the form. It includes everything, so Node.js isn't needed. One install connects to one site.
 
-Claude Code:
+Claude Code plugin (the server and this skill together; the user runs these in Claude Code and fills in the form):
+
+```
+/plugin marketplace add aj-ua/wp-headless-mcp
+/plugin install wp-headless-mcp@goodforge
+```
+
+To change its settings: `/plugin configure wp-headless-mcp@goodforge`, then `/reload-plugins`. One install connects to one site.
+
+Claude Code, server only:
 
 ```
 claude mcp add wp-headless-mcp -e WP_URL=https://<your-site> -- npx -y wp-headless-mcp

@@ -1,0 +1,19 @@
+{
+  "name": "goodforge",
+  "description": "GoodForge plugins for working with WordPress in Claude Code",
+  "owner": {
+    "name": "Andrii Shamardak",
+    "url": "https://aj-ua.com/"
+  },
+  "plugins": [
+    {
+      "name": "wp-headless-mcp",
+      "description": "Connect Claude to a WordPress site: content, ACF, Yoast SEO, and WooCommerce, with post edits saved as drafts.",
+      "category": "productivity",
+      "source": {
+        "source": "npm",
+        "package": "wp-headless-mcp"
+      }
+    }
+  ]
+}

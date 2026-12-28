@@ -72,7 +72,9 @@
   },
   "files": [
     "dist",
-    "!dist/**/*.map"
+    "!dist/**/*.map",
+    ".claude-plugin/plugin.json",
+    "skills"
   ],
   "engines": {
     "node": ">=24"
