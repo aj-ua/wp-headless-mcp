@@ -35,6 +35,8 @@ jobs:
           expect package-lock.json "$(jq -r .version package-lock.json)"
           expect server.json "$(jq -r .version server.json)"
           expect 'server.json (npm package)' "$(jq -r '.packages[0].version' server.json)"
+          expect .claude-plugin/plugin.json "$(jq -r .version .claude-plugin/plugin.json)"
+          expect '.claude-plugin/plugin.json (server package)' "$(jq -r '.mcpServers.wordpress.args[1] | ltrimstr("wp-headless-mcp@")' .claude-plugin/plugin.json)"
           expect src/server.ts "$(sed -nE "s/^export const VERSION = '([^']+)';$/\1/p" src/server.ts)"
 
       - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0

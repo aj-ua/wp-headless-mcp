@@ -52,6 +52,17 @@ If something in the form is wrong, or the site can't be reached, ask Claude abou
 
 ### Claude Code
 
+The plugin adds the server and the [agent skill](#agent-skill-optional) together. It needs Node.js 24 or newer. In Claude Code, run:
+
+```
+/plugin marketplace add aj-ua/wp-headless-mcp
+/plugin install wp-headless-mcp@goodforge
+```
+
+Then enter your site address in the form. To change the settings later, run `/plugin configure wp-headless-mcp@goodforge`, then `/reload-plugins`. One install connects to one site.
+
+To add only the server, or to connect several sites, use this instead of the plugin, with a different name for each site:
+
 ```
 claude mcp add wp-headless-mcp -e WP_URL=https://example.com -- npx -y wp-headless-mcp
 ```
@@ -221,7 +232,7 @@ If a setting is wrong or the login fails, the server starts with a single tool, 
 
 ### Agent skill (optional)
 
-[`skills/wp-headless-mcp`](skills/wp-headless-mcp/SKILL.md) is an agent skill that teaches the AI when and how to use the server: getting oriented on a site, editing through draft copies, SEO reviews, content audits, and PWA development. Install it for all your Claude Code projects:
+[`skills/wp-headless-mcp`](skills/wp-headless-mcp/SKILL.md) is an agent skill that teaches the AI when and how to use the server: getting oriented on a site, editing through draft copies, SEO reviews, content audits, and PWA development. The [Claude Code plugin](#claude-code) already includes it. To install only the skill for all your Claude Code projects:
 
 ```
 git clone https://github.com/aj-ua/wp-headless-mcp.git
@@ -326,7 +337,7 @@ The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type chec
 <details>
 <summary><strong>Releasing</strong></summary>
 
-1. On a branch from `develop`, set the new version with `npm version <version> --no-git-tag-version`, then in `server.json` (both `version` fields) and `src/server.ts`.
+1. On a branch from `develop`, set the new version with `npm version <version> --no-git-tag-version`, then in `server.json` (both `version` fields), `.claude-plugin/plugin.json` (`version` and the package version in `args`), and `src/server.ts`.
 2. Merge it into `develop`, then open a PR from `develop` into `main` and merge it.
 3. Tag the merge commit on `main` as `v<version>` and push the tag.
 
