@@ -5,6 +5,7 @@ import { jsonResult } from './result.js';
 const FIX_STEPS = [
   'Claude Desktop extension: open Settings > Extensions, open this extension, correct the form, and restart Claude Desktop. ' +
     'The form fields are Site address (WP_URL), Access level (MCP_PROFILE), WordPress username (WP_USER), and Application Password (WP_APP_PASSWORD).',
+  'Claude Code plugin: run /plugin configure wp-headless-mcp@goodforge, correct the same fields, and run /reload-plugins.',
   'Other clients: correct the environment variables in the MCP client configuration and restart the client.',
   'Enter passwords only in those settings, never in the chat.',
 ];

@@ -1,0 +1,61 @@
+{
+  "name": "wp-headless-mcp",
+  "displayName": "GoodForge Headless MCP for WordPress",
+  "version": "1.1.1",
+  "description": "Read WordPress content, ACF fields, Yoast SEO data, and WooCommerce products, and safely edit drafts. Includes the MCP server and a skill for using it.",
+  "author": {
+    "name": "Andrii Shamardak",
+    "url": "https://aj-ua.com/"
+  },
+  "homepage": "https://plugins.aj-ua.com/headless-mcp/",
+  "repository": "https://github.com/aj-ua/wp-headless-mcp",
+  "license": "MIT",
+  "keywords": ["wordpress", "headless-wordpress", "acf", "yoast", "woocommerce"],
+  "mcpServers": {
+    "wordpress": {
+      "command": "npx",
+      "args": ["-y", "wp-headless-mcp@1.1.1"],
+      "env": {
+        "WP_URL": "${user_config.wp_url}",
+        "MCP_PROFILE": "${user_config.profile}",
+        "WP_USER": "${user_config.wp_user}",
+        "WP_APP_PASSWORD": "${user_config.wp_app_password}",
+        "ACF_JSON_PATH": "${user_config.acf_json_path}"
+      }
+    }
+  },
+  "userConfig": {
+    "wp_url": {
+      "type": "string",
+      "title": "Site address",
+      "description": "Address of the WordPress site, starting with https://",
+      "required": true
+    },
+    "profile": {
+      "type": "string",
+      "title": "Access level",
+      "description": "public reads published content, editor also creates and changes drafts, dev adds developer tools. Editor and dev need the username and password below.",
+      "options": ["public", "editor", "dev"],
+      "default": "public"
+    },
+    "wp_user": {
+      "type": "string",
+      "title": "WordPress username",
+      "description": "Only for editor and dev. Ideally a separate user with the Editor role.",
+      "default": ""
+    },
+    "wp_app_password": {
+      "type": "string",
+      "title": "Application Password",
+      "description": "Only for editor and dev. Create one in wp-admin under Users → Profile → Application Passwords. This is not your login password.",
+      "sensitive": true,
+      "default": ""
+    },
+    "acf_json_path": {
+      "type": "string",
+      "title": "acf-json folder (optional)",
+      "description": "Full path to the theme's acf-json folder, if the site's files are on this computer. Adds ACF field labels and types.",
+      "default": ""
+    }
+  }
+}

@@ -10,7 +10,7 @@ license: MIT
 
 ## 1. Check that the server is connected
 
-Look for the server's tools, such as `list_post_types` and `search_content`. If they aren't available, the server isn't connected yet. Show the user how to add it and let them run the command themselves:
+Look for the server's tools, such as `list_post_types` and `search_content`. If they aren't available, the server isn't connected yet. If this skill came with the Claude Code plugin, the user checks its settings with `/plugin configure wp-headless-mcp@goodforge` and then runs `/reload-plugins`. Otherwise, show the user how to add the server and let them run the command themselves:
 
 ```
 claude mcp add wp-headless-mcp -e WP_URL=https://<your-site> -- npx -y wp-headless-mcp
