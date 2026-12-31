@@ -122,13 +122,17 @@ let writes: Write[];
 let calls: ReturnType<typeof fakeWp>['calls'];
 let client: Client;
 
-async function connect(hasShop = false): Promise<Client> {
+async function connect(hasShop = false, routes: Record<string, unknown> = {}): Promise<Client> {
   const fake = fakeWp({
     'wp/v2/types': { ...TYPES, product: PRODUCT_TYPE },
     ...ITEMS,
     ...POSTS,
     ...MEDIA_ITEMS,
     'wp/v2/media': MEDIA,
+    'wp/v2/project': [],
+    'wp/v2/posts': [],
+    'wp/v2/pages': [],
+    ...routes,
   });
   const { wp } = fake;
   calls = fake.calls;
@@ -223,6 +227,38 @@ describe('create_draft', () => {
     expect(result.isError).toBe(true);
     expect(result.text).toContain('Known fields: subtitle, url, info, images');
     expect(writes).toEqual([]);
+  });
+});
+
+describe('body format', () => {
+  const BLOCK_BODY = '<!-- wp:paragraph -->\n<p>Body</p>\n<!-- /wp:paragraph -->';
+
+  it('keeps plain HTML on a Classic Editor site', async () => {
+    const result = await call('create_draft', { title: 'x', content_html: '<p>Body</p>' });
+    expect(writes[0]!.body.content).toBe('<p>Body</p>');
+    expect(JSON.parse(result.text).body_format).toBe('html');
+  });
+
+  it('saves blocks on a block editor site, and reports parts kept as Custom HTML', async () => {
+    client = await connect(false, { 'wp/v2/posts': [{ content: { raw: BLOCK_BODY } }] });
+    const result = await call('create_draft', { title: 'x', content_html: '<p>Body</p><video src="/v.mp4"></video>' });
+    expect(writes[0]!.body.content).toContain(BLOCK_BODY);
+    expect(JSON.parse(result.text)).toMatchObject({ body_format: 'blocks', custom_html_blocks: 1 });
+  });
+
+  it('never converts a copied body, even with body_format blocks', async () => {
+    const source = { ...ITEMS['wp/v2/project/310'], content: { raw: '<p>Old</p>' } };
+    client = await connect(false, { 'wp/v2/project/310': source });
+    await call('create_draft', { post_type: 'project', copy_from: 310, body_format: 'blocks' });
+    expect(writes[0]!.body.content).toBe('<p>Old</p>');
+  });
+
+  it('follows body_format in update_post, and adds nothing when the body is not sent', async () => {
+    await call('update_post', { post_type: 'project', id: 324, content_html: '<p>Body</p>', body_format: 'blocks' });
+    expect(writes[0]!.body).toEqual({ content: BLOCK_BODY });
+    const result = await call('update_post', { post_type: 'project', id: 324, title: 'T' });
+    expect(writes[1]!.body).toEqual({ title: 'T' });
+    expect(JSON.parse(result.text)).not.toHaveProperty('body_format');
   });
 });
 

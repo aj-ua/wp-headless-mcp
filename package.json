@@ -48,6 +48,7 @@
     "url": "https://github.com/aj-ua/wp-headless-mcp/issues"
   },
   "dependencies": {
+    "@mixmark-io/domino": "^2.2.0",
     "@modelcontextprotocol/sdk": "^1.32.2",
     "turndown": "^7.2.5",
     "zod": "^4.6.7"

@@ -1,3 +1,4 @@
+import { blockMarkers } from './blocks.js';
 import { htmlToText } from './format.js';
 import type { EditablePost } from './posts.js';
 
@@ -108,8 +109,6 @@ export function fieldUpdate(
   parent[path.at(-1)!] = text;
   return { acf: root };
 }
-
-const blockMarkers = (html: string): string => (html.match(/<!--\s*\/?wp:[\s\S]*?-->/g) ?? []).join('\n');
 
 /** Block-level tags with their attributes, which the block editor compares with the block's settings. */
 function blockTags(html: string): string {
