@@ -1,5 +1,6 @@
 import type { QueryValue, WpClient } from './client.js';
 import { decodeEntities, htmlToMarkdown, htmlToText, truncate } from './format.js';
+import type { SiteModel } from './site-model.js';
 
 /** WooCommerce's public storefront API. Only product routes are used: never cart, checkout, orders, or customers. */
 const PRODUCTS_ROUTE = 'wc/store/v1/products';
@@ -211,7 +212,10 @@ function findTerm<T extends { id: number; name: string }>(
 
 /** Reads the WooCommerce catalog through the Store API, which needs no login. */
 export class WooCatalog {
-  public constructor(private readonly wp: WpClient) {}
+  public constructor(
+    private readonly wp: WpClient,
+    private readonly site?: SiteModel,
+  ) {}
 
   public async list(options: ListProductsOptions): Promise<Record<string, unknown>> {
     const [category, tag, attributes, unit] = await Promise.all([
@@ -245,7 +249,7 @@ export class WooCatalog {
       total: res.total ?? res.data.length,
       total_pages: res.totalPages,
       page: options.page,
-      products: res.data.map(toProductSummary),
+      products: (await this.withPublicLinks(res.data)).map(toProductSummary),
     };
   }
 
@@ -288,7 +292,7 @@ export class WooCatalog {
         per_page: MAX_VARIATIONS,
       });
       return {
-        variations: res.data.map(toVariation),
+        variations: (await this.withPublicLinks(res.data)).map(toVariation),
         ...((res.total ?? 0) > res.data.length ? { variations_total: res.total } : {}),
       };
     }
@@ -298,7 +302,7 @@ export class WooCatalog {
         per_page: 100,
       });
       return {
-        grouped_products: res.data.map((item) => ({
+        grouped_products: (await this.withPublicLinks(res.data)).map((item) => ({
           id: item.id,
           name: decodeEntities(item.name),
           url: item.permalink,
@@ -315,7 +319,15 @@ export class WooCatalog {
    * route isn't used, because it doesn't check the status in every WooCommerce version.
    */
   private async findOne(query: Record<string, QueryValue>): Promise<StoreProduct | undefined> {
-    return (await this.wp.get<StoreProduct[]>(PRODUCTS_ROUTE, { ...query, per_page: 1 })).data[0];
+    const res = await this.wp.get<StoreProduct[]>(PRODUCTS_ROUTE, { ...query, per_page: 1 });
+    return (await this.withPublicLinks(res.data))[0];
+  }
+
+  private async withPublicLinks(products: readonly StoreProduct[]): Promise<StoreProduct[]> {
+    const toPublic = await this.site?.publicLinks();
+    return products.map((product) =>
+      toPublic ? { ...product, permalink: toPublic(product.permalink, 'product') } : product,
+    );
   }
 
   /** Price filters use minor units, so the shop's currency has to be known first. */

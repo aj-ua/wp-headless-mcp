@@ -97,7 +97,7 @@ To fix alt text, propose the wording first, then set it with `update_media` once
 
 - Never claim a post change is published. Every post edit is a draft or pending item until a person publishes it. The exception is `update_media`: say plainly that those changes are live.
 - Don't try to work around the draft-only rule, for example by asking the user for higher permissions so you can publish.
-- Cite source URLs when you answer from site content.
+- Cite source URLs when you answer from site content. Use the item's `url`: on headless sites, links inside body text can point to WordPress instead of the page visitors use.
 - Keep tool calls focused. List with filters and small page sizes before reading items in full.
 - If a tool returns an error about permissions or a missing plugin, explain it plainly and point to the fix in [reference/setup.md](reference/setup.md).
 

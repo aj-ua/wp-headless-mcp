@@ -3,6 +3,7 @@ import { z } from 'zod';
 import type { AcfFieldDef, AcfSchema } from '../wp/acf-schema.js';
 import { decodeEntities } from '../wp/format.js';
 import type { PostService } from '../wp/posts.js';
+import type { SiteModel } from '../wp/site-model.js';
 import { ACF_NOT_EXPOSED, simplifyAcf } from '../wp/shape.js';
 import { getInputs, READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
@@ -25,7 +26,7 @@ function describeSubFields(fields: AcfFieldDef[] | undefined): LabeledField['sub
   }));
 }
 
-export function registerAcfTools(server: McpServer, posts: PostService, acfSchema: AcfSchema): void {
+export function registerAcfTools(server: McpServer, site: SiteModel, posts: PostService, acfSchema: AcfSchema): void {
   server.registerTool(
     'get_acf_fields',
     {
@@ -53,6 +54,7 @@ export function registerAcfTools(server: McpServer, posts: PostService, acfSchem
           template: post.template ?? '',
         });
 
+        const toPublic = await site.publicLinks();
         const described = new Set<string>();
         const fields: LabeledField[] = [];
         for (const group of schema.groups) {
@@ -73,7 +75,12 @@ export function registerAcfTools(server: McpServer, posts: PostService, acfSchem
         const undescribed = Object.keys(values).filter((name) => !described.has(name));
 
         return jsonResult({
-          post: { id: post.id, type: post.type, title: decodeEntities(post.title.rendered), url: post.link },
+          post: {
+            id: post.id,
+            type: post.type,
+            title: decodeEntities(post.title.rendered),
+            url: toPublic(post.link, post.type, post.status),
+          },
           schema_source: schema.source,
           fields,
           ...(undescribed.length > 0

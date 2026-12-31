@@ -21,6 +21,10 @@ export interface HttpConfig {
 
 export interface Config {
   readonly wpUrl: string;
+  /** Address of a separate frontend, when visitors don't use the WordPress address. */
+  readonly frontendUrl: string | undefined;
+  /** Frontend path patterns by post type or taxonomy; null keeps the WordPress address. */
+  readonly frontendPaths: Readonly<Record<string, string | null>>;
   readonly wpUser: string | undefined;
   readonly wpAppPassword: string | undefined;
   readonly profile: Profile;
@@ -51,20 +55,21 @@ function withoutBlanks(env: NodeJS.ProcessEnv): NodeJS.ProcessEnv {
 }
 
 /** Accepts an address typed without a scheme, and drops trailing slashes. */
-function parseSiteUrl(value: string | undefined): string {
-  if (!value) {
-    throw new Error('WP_URL is required (for example https://example.com).');
-  }
+function parseSiteUrl(name: string, value: string): string {
   const url = (/^[a-z][a-z\d+.-]*:\/\//i.test(value) ? value : `https://${value}`).replace(/\/+$/, '');
   if (!/^https?:\/\//i.test(url) || !URL.canParse(url)) {
-    throw new Error(`WP_URL "${value}" is not a web address (for example https://example.com).`);
+    throw new Error(`${name} "${value}" is not a web address (for example https://example.com).`);
   }
   return url;
 }
 
 export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
   const env = withoutBlanks(source);
-  const wpUrl = parseSiteUrl(env.WP_URL);
+  if (!env.WP_URL) {
+    throw new Error('WP_URL is required (for example https://example.com).');
+  }
+  const wpUrl = parseSiteUrl('WP_URL', env.WP_URL);
+  const frontendUrl = env.FRONTEND_URL ? parseSiteUrl('FRONTEND_URL', env.FRONTEND_URL) : undefined;
 
   const profile = (env.MCP_PROFILE ?? 'public').toLowerCase() as Profile;
   if (!PROFILES.includes(profile)) {
@@ -80,6 +85,8 @@ export function loadConfig(source: NodeJS.ProcessEnv = process.env): Config {
 
   return {
     wpUrl,
+    frontendUrl: frontendUrl === wpUrl ? undefined : frontendUrl,
+    frontendPaths: parseFrontendPaths(env.FRONTEND_PATHS),
     wpUser: env.WP_USER || undefined,
     wpAppPassword: env.WP_APP_PASSWORD || undefined,
     profile,
@@ -127,6 +134,33 @@ function parseHttp(env: NodeJS.ProcessEnv): HttpConfig {
     sessions: env.MCP_HTTP_SESSIONS === 'true',
     sessionIdleMinutes: Number.isFinite(idle) && idle > 0 ? idle : 30,
   };
+}
+
+/**
+ * FRONTEND_PATHS is a JSON object like {"project":"/work/{slug}","product":null,"*":"/{path}"}.
+ * {path} is the WordPress path without slashes at the ends, and {slug} is its last part.
+ */
+function parseFrontendPaths(raw: string | undefined): Config['frontendPaths'] {
+  if (!raw) {
+    return {};
+  }
+  let parsed: unknown;
+  try {
+    parsed = JSON.parse(raw);
+  } catch {
+    parsed = undefined;
+  }
+  if (typeof parsed !== 'object' || parsed === null || Array.isArray(parsed)) {
+    throw new Error('FRONTEND_PATHS must be a JSON object, for example {"project":"/work/{slug}"}.');
+  }
+  for (const [type, pattern] of Object.entries(parsed)) {
+    if (pattern !== null && !(typeof pattern === 'string' && /^\/[^{}]*\{(slug|path)\}[^{}]*$/.test(pattern))) {
+      throw new Error(
+        `FRONTEND_PATHS: "${type}" must be null or a path that starts with "/" and contains {slug} or {path} once.`,
+      );
+    }
+  }
+  return parsed as Record<string, string | null>;
 }
 
 /**

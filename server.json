@@ -24,6 +24,16 @@
           "format": "string"
         },
         {
+          "name": "FRONTEND_URL",
+          "description": "Address of a separate frontend on headless sites, so links in results point visitors there",
+          "format": "string"
+        },
+        {
+          "name": "FRONTEND_PATHS",
+          "description": "JSON object of frontend paths by post type or taxonomy, for example {\"project\":\"/work/{slug}\",\"product\":null}",
+          "format": "string"
+        },
+        {
           "name": "MCP_PROFILE",
           "description": "Tool profile: public (read published content), editor (adds draft-only editing), or dev (adds developer tools)",
           "format": "string",

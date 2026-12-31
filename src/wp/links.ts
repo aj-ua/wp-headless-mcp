@@ -124,12 +124,14 @@ export class AddressBook {
 
   public constructor(
     private readonly site: SiteAddresses,
-    items: readonly { readonly id: number; readonly link: string }[],
+    items: readonly { readonly id: number; readonly link: string; readonly type?: string }[],
   ) {
     for (const item of items) {
-      const url = new URL(item.link);
-      this.ids.set(site.key(url), item.id);
-      this.exact.add(linkKey(url));
+      for (const link of new Set([item.link, site.toPublic(item.link, item.type)])) {
+        const url = new URL(link);
+        this.ids.set(site.key(url), item.id);
+        this.exact.add(linkKey(url));
+      }
     }
   }
 

@@ -384,13 +384,13 @@ describe('a Site Address on a separate frontend', () => {
 describe('SiteAddresses', () => {
   it('treats a missing, invalid, or same-domain Site Address as one site', () => {
     for (const home of [undefined, '', 'nonsense', 'https://www.wp.test/']) {
-      expect(new SiteAddresses('http://wp.test', home).hasFrontend).toBe(false);
+      expect(new SiteAddresses('http://wp.test', home).frontend).toBeUndefined();
     }
   });
 
   it('treats a port that WordPress leaves out as the same server', async () => {
     const site = new SiteAddresses('http://wp.test:8000', 'http://wp.test');
-    expect(site.hasFrontend).toBe(false);
+    expect(site.frontend).toBeUndefined();
     expect(site.isHome(new URL('http://wp.test/'))).toBe(true);
     expect(site.key(new URL('http://wp.test:8000/a/'))).toBe(site.key(new URL('http://wp.test/a')));
 
@@ -412,7 +412,7 @@ describe('SiteAddresses', () => {
   });
 
   it('treats another port as a frontend when WordPress names it', () => {
-    expect(new SiteAddresses('http://localhost:8080', 'http://localhost:4321').hasFrontend).toBe(true);
+    expect(new SiteAddresses('http://localhost:8080', 'http://localhost:4321').frontend?.port).toBe('4321');
   });
 
   it('knows the home page of a WordPress installed in a subfolder', () => {

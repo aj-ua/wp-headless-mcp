@@ -68,8 +68,14 @@ function buildInstructions(
       ? `Tools for reading published content from the WordPress site at ${config.wpUrl}. `
       : `Tools for the WordPress site at ${config.wpUrl} (profile: ${config.profile}). `;
 
+  const frontendHint = config.frontendUrl
+    ? `Visitors use the site at ${config.frontendUrl}, and "url" in results points there. Links inside texts can still ` +
+      'show the WordPress address, so cite "url" instead. '
+    : '';
+
   return (
     intro +
+    frontendHint +
     'Start with list_post_types to see what the site contains, and get_company_info for who runs it. ' +
     cptHint +
     'Use search_content to find items by keyword, list_posts to browse any post type, ' +
@@ -98,13 +104,13 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     config.profile === 'public' ? { ...config, wpUser: undefined, wpAppPassword: undefined } : config;
 
   const wp = new WpClient(clientConfig);
-  const site = new SiteModel(wp);
+  const site = new SiteModel(wp, { url: config.frontendUrl, paths: config.frontendPaths });
   const posts = new PostService(wp, site);
   const revisions = new RevisionService(wp, site);
   const acfSchema = new AcfSchema(wp, site, config.acfJsonPath);
-  const company = new CompanyInfoService(wp);
+  const company = new CompanyInfoService(wp, site);
   const acfSearch = new AcfSearch(wp, site);
-  const catalog = new WooCatalog(wp);
+  const catalog = new WooCatalog(wp, site);
 
   // Fails fast on a wrong password or missing capabilities for editor and dev.
   const user = await verifyUser(wp, config.profile);
@@ -142,7 +148,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     // Read tools: every profile.
     registerContentTools(server, wp, site, posts, acfSearch, features.woocommerce);
     registerCptTools(server, posts, cpts);
-    registerAcfTools(server, posts, acfSchema);
+    registerAcfTools(server, site, posts, acfSchema);
     registerSiteTools(server, company);
     if (features.yoast) {
       registerSeoTools(server, wp, site);
