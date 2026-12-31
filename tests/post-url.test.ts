@@ -81,3 +81,37 @@ describe('getByUrl', () => {
     await expect(find('http://aj-ua.local/?p=30', status)).rejects.toThrow('No item found at');
   });
 });
+
+describe('getByUrl when the Site Address is a separate frontend', () => {
+  const HOME = item(4, 'page', 'home', '/');
+  const ABOUT = item(5, 'page', 'about', '/about/');
+  const onFrontend = (entry: Record<string, unknown>): Record<string, unknown> => ({
+    ...entry,
+    link: String(entry.link).replace('http://aj-ua.local', 'https://www.front.test'),
+  });
+  const { wp } = fakeWp({
+    '': { home: 'https://www.front.test' },
+    'wp/v2/posts/5': () => Promise.reject(new WpApiError('Invalid post ID.', 404, 'rest_post_invalid_id')),
+    'wp/v2/posts': [],
+    'wp/v2/project': [],
+    'wp/v2/pages': [HOME, ABOUT].map(onFrontend),
+    'wp/v2/pages/4': onFrontend(HOME),
+    'wp/v2/pages/5': onFrontend(ABOUT),
+  });
+  const get = wp.get.bind(wp);
+  wp.get = async (route, query) => {
+    const res = await get(route, query);
+    return { ...res, data: (await res.data) as never };
+  };
+  const posts = new PostService(wp, new SiteModel(wp));
+
+  it.each([
+    ['the frontend home page', 'https://front.test/', 4],
+    ['the WordPress home page', 'http://aj-ua.local', 4],
+    ['a frontend page', 'https://front.test/about', 5],
+    ['the same page on the WordPress domain', 'http://aj-ua.local/about/', 5],
+    ['a plain ID link on the frontend', 'https://front.test/?p=5', 5],
+  ])('finds %s', async (_label, url, id) => {
+    expect((await posts.getByUrl(url, { includeAcf: false, maxChars: 1000 })).id).toBe(id);
+  });
+});

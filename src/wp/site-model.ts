@@ -1,4 +1,5 @@
-import type { WpClient } from './client.js';
+import { WpApiError, type WpClient } from './client.js';
+import { SiteAddresses } from './frontend.js';
 import type { WpTaxonomy, WpType } from './types.js';
 
 /** Post types that hold site content (not media, menus, or block editor internals). */
@@ -31,6 +32,19 @@ export class SiteModel {
     return Object.values(res.data).filter(
       (tax) => !NON_CONTENT_TAXONOMIES.has(tax.slug) && !tax.slug.startsWith('wp_'),
     );
+  }
+
+  /** The site's own domains: WordPress, and the frontend when WordPress names another Site Address. */
+  public async addresses(): Promise<SiteAddresses> {
+    try {
+      return new SiteAddresses(this.wp.siteUrl, (await this.wp.get<{ home?: string }>('')).data.home);
+    } catch (error) {
+      // Some sites hide the REST index; content routes can still work without it.
+      if (error instanceof WpApiError && [401, 403, 404].includes(error.status)) {
+        return new SiteAddresses(this.wp.siteUrl);
+      }
+      throw error;
+    }
   }
 
   /** Returns the REST route for a post type slug, e.g. "project" → "wp/v2/project". */

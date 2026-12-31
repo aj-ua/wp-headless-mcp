@@ -98,7 +98,12 @@ export function fakeWp(routes: Record<string, unknown>): {
   calls: { route: string; query: Record<string, QueryValue> }[];
 } {
   const calls: { route: string; query: Record<string, QueryValue> }[] = [];
-  const all: Record<string, unknown> = { 'wp/v2/types': TYPES, 'wp/v2/taxonomies': TAXONOMIES, ...routes };
+  const all: Record<string, unknown> = {
+    '': { home: 'http://aj-ua.local' },
+    'wp/v2/types': TYPES,
+    'wp/v2/taxonomies': TAXONOMIES,
+    ...routes,
+  };
 
   const respond = <T>(route: string, query: Record<string, QueryValue>): WpResponse<T> => {
     calls.push({ route, query });
