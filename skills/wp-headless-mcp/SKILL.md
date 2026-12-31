@@ -59,7 +59,7 @@ At the start of a task, call `list_post_types` to see what the site contains, an
 6. If the user wants it reviewed, set `status` to `pending` with `update_post`. That submits it for review; it doesn't publish.
 7. Finish by sharing the draft's preview and edit links, so a person can review it in wp-admin. Publishing a draft copy creates a second item instead of replacing the original, so the reviewer should apply the listed changes to the original. Never tell the user that content is live.
 
-For a new post, use `create_draft`. To match the site's tone, read two or three recent posts of the same type first.
+For a new post, use `create_draft`. Send the body as simple HTML without inline styles: by default it is saved as blocks or as plain HTML, depending on what the site already uses. The result's `body_format` shows the choice, and `body_format` in the call overrides it. If `custom_html_blocks` is in the result, tell the user that those parts can only be edited as HTML. To match the site's tone, read two or three recent posts of the same type first.
 
 ### Review SEO (sites with Yoast SEO)
 

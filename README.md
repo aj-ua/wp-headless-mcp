@@ -145,6 +145,7 @@ WordPress's own user roles still apply: the AI can only do what the signed-in us
 
 - Published items can't be changed, only copied into a draft for a person to review and publish.
 - The one live edit is text on media files (alt text, caption, title), because media has no draft state. Existing text is kept unless you ask to replace it.
+- New text is saved for the editor your site uses: as blocks, or as plain HTML for the Classic Editor. HTML with no matching block goes into a Custom HTML block.
 - There are no delete actions.
 
 ## Tools
@@ -350,7 +351,7 @@ The tag starts [`release.yml`](.github/workflows/release.yml), which checks the 
 
 - TypeScript on Node.js 26
 - [`@modelcontextprotocol/sdk`](https://github.com/modelcontextprotocol/typescript-sdk) and `zod`
-- `turndown` for HTML to Markdown
+- `turndown` for HTML to Markdown, and `@mixmark-io/domino` to read HTML for block conversion
 - WordPress REST API (core, ACF, Yoast) and the WooCommerce Store API
 - vitest, ESLint (`typescript-eslint`), and Prettier
 

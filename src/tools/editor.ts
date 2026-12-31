@@ -1,6 +1,7 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
 import type { AcfSchema } from '../wp/acf-schema.js';
+import { detectBodyFormat, hasBlocks, htmlToBlocks } from '../wp/blocks.js';
 import type { WpClient } from '../wp/client.js';
 import { diffValues, type FieldChange } from '../wp/diff.js';
 import { decodeEntities } from '../wp/format.js';
@@ -60,6 +61,40 @@ const termsInput = z
   .record(z.string(), z.array(z.string()))
   .optional()
   .describe('Terms by taxonomy slug, e.g. {"category": ["news"], "post_tag": ["gsap"]}. Replaces existing terms.');
+
+const bodyFormatInput = z
+  .enum(['auto', 'blocks', 'html'])
+  .default('auto')
+  .describe(
+    'How to store content_html. "auto" follows the existing content of the item or site, "blocks" makes block ' +
+      'editor blocks, "html" keeps plain HTML for the Classic Editor.',
+  );
+
+/** Prepares a new body for the editor the site uses, and describes the choice for the tool result. */
+async function prepareBody(
+  wp: WpClient,
+  site: SiteModel,
+  input: { post_type: string; content_html: string; body_format: 'auto' | 'blocks' | 'html' },
+  existingBody?: string,
+): Promise<{ content: string; info: Record<string, unknown> }> {
+  const html = input.content_html;
+  if (html.trim() === '') {
+    return { content: html, info: {} };
+  }
+  if (hasBlocks(html)) {
+    return { content: html, info: { body_format: 'blocks', body_format_reason: 'content_html already has blocks' } };
+  }
+  const { format, reason } =
+    input.body_format === 'auto'
+      ? await detectBodyFormat(wp, site, input.post_type, existingBody)
+      : { format: input.body_format, reason: 'set by body_format' };
+  const info = { body_format: format, body_format_reason: reason };
+  if (format === 'html') {
+    return { content: html, info };
+  }
+  const { content, customHtml } = htmlToBlocks(html);
+  return { content, info: { ...info, ...(customHtml > 0 ? { custom_html_blocks: customHtml } : {}) } };
+}
 
 /** Added to results for WooCommerce products, whose shop data isn't in the core REST API. */
 const PRODUCT_NOTE =
@@ -187,7 +222,11 @@ export function registerEditorTools(
             'ID of an item of the same post type to copy (title, content, excerpt, template, image, terms, ACF)',
           ),
         title: z.string().min(1).optional().describe('Title. Required unless copy_from is set.'),
-        content_html: z.string().optional().describe('Body as HTML (the site uses the Classic Editor)'),
+        content_html: z
+          .string()
+          .optional()
+          .describe('Body as simple HTML (headings, paragraphs, lists, images, quotes, tables), without inline styles'),
+        body_format: bodyFormatInput,
         excerpt: z.string().optional(),
         slug: z.string().optional(),
         template: z.string().optional().describe('Page template file, e.g. "page-templates/home.php"'),
@@ -214,10 +253,15 @@ export function registerEditorTools(
           await validateAcfFields(acfSchema, { postType: input.post_type, postId: 0, template }, input.acf);
         }
 
+        const newBody =
+          input.content_html !== undefined
+            ? await prepareBody(wp, site, { ...input, content_html: input.content_html }, source?.content)
+            : undefined;
+
         const body: Record<string, unknown> = {
           status: 'draft',
           title,
-          content: input.content_html ?? source?.content ?? '',
+          content: newBody?.content ?? source?.content ?? '',
           excerpt: input.excerpt ?? source?.excerpt ?? '',
           ...(input.slug ? { slug: input.slug } : {}),
           ...(template ? { template } : {}),
@@ -233,6 +277,7 @@ export function registerEditorTools(
         const saved = (await wp.post<SavedPost>(route, body)).data;
         return jsonResult(
           savedResult(siteUrl, saved, {
+            ...newBody?.info,
             ...(source ? { copied_from: { id: source.id, url: source.link } } : {}),
             ...(hasShop && saved.type === 'product' ? { product_note: PRODUCT_NOTE } : {}),
           }),
@@ -255,7 +300,8 @@ export function registerEditorTools(
         post_type: z.string().default('post'),
         id: z.number().int().positive(),
         title: z.string().min(1).optional(),
-        content_html: z.string().optional(),
+        content_html: z.string().optional().describe('New body as simple HTML, without inline styles'),
+        body_format: bodyFormatInput,
         excerpt: z.string().optional(),
         slug: z.string().optional(),
         template: z.string().optional(),
@@ -270,9 +316,13 @@ export function registerEditorTools(
         const current = await posts.getForEdit(input.post_type, input.id);
         assertEditable(current);
 
+        const newBody =
+          input.content_html !== undefined
+            ? await prepareBody(wp, site, { ...input, content_html: input.content_html }, current.content)
+            : undefined;
         const body: Record<string, unknown> = {
           ...(input.title !== undefined ? { title: input.title } : {}),
-          ...(input.content_html !== undefined ? { content: input.content_html } : {}),
+          ...(newBody ? { content: newBody.content } : {}),
           ...(input.excerpt !== undefined ? { excerpt: input.excerpt } : {}),
           ...(input.slug !== undefined ? { slug: input.slug } : {}),
           ...(input.template !== undefined ? { template: input.template } : {}),
@@ -286,7 +336,7 @@ export function registerEditorTools(
 
         const route = await site.postTypeRoute(input.post_type);
         const saved = (await wp.post<SavedPost>(`${route}/${input.id}`, body)).data;
-        return jsonResult(savedResult(siteUrl, saved, { updated_fields: Object.keys(body) }));
+        return jsonResult(savedResult(siteUrl, saved, { ...newBody?.info, updated_fields: Object.keys(body) }));
       } catch (error) {
         return toolError(error);
       }
