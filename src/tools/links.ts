@@ -7,7 +7,6 @@ import {
   checkLinks,
   collectLinks,
   isSafeToOpen,
-  isSameSite,
   linkKey,
   resolveHref,
   type FoundLink,
@@ -21,6 +20,7 @@ import {
   type LinkableText,
   type Mention,
 } from '../wp/link-suggestions.js';
+import type { SiteAddresses } from '../wp/frontend.js';
 import type { SiteModel } from '../wp/site-model.js';
 import { READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
@@ -35,6 +35,9 @@ const TIME_BUDGET_MS = 40_000;
 
 const UNLINKED_NOTE =
   'A hint, not an error: links from theme templates, archives, and shop pages are not visible to this check.';
+
+const PRIVATE_FRONTEND_NOTE =
+  "WordPress's Site Address is on a private network, so links to it were not opened. Check Settings > General in wp-admin.";
 
 interface LinkPost {
   readonly id: number;
@@ -110,10 +113,13 @@ async function loadLinkPosts(
   );
 }
 
-function linksOf(post: LinkPost, siteUrl: string): FoundLink[] {
-  const base = post.status === 'publish' ? post.link : `${siteUrl}/`;
+/** Relative links are read as visitors would follow them: from the item, or for drafts from the home page. */
+function linksOf(post: LinkPost, addresses: SiteAddresses): FoundLink[] {
+  const base = post.status === 'publish' ? post.link : homeBase(addresses);
   return collectLinks({ html: post.content?.rendered ?? '', acf: post.acf }, base);
 }
+
+const homeBase = (addresses: SiteAddresses): string => `${addresses.home.href.replace(/\/+$/, '')}/`;
 
 /** IDs of the other items a post links to, in text or through ACF relationship fields. */
 function linkedIds(post: LinkPost, links: readonly FoundLink[], book: AddressBook): Set<number> {
@@ -154,7 +160,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
     async ({ post_type, include_drafts, include_unlinked, max_checks }) => {
       const deadline = Date.now() + TIME_BUDGET_MS;
       try {
-        const siteUrl = new URL(wp.siteUrl);
+        const addresses = await site.addresses();
         const types = await site.postTypes();
         const only = post_type && types.find((type) => type.slug === post_type || type.rest_base === post_type)?.slug;
         if (post_type && !only) {
@@ -166,14 +172,14 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         const loaded = await loadLinkPosts(wp, site, include_drafts ? 'publish,draft,pending' : 'publish');
         const posts = loaded.flatMap((type) => type.items);
         const published = posts.filter((post) => post.status === 'publish');
-        const book = new AddressBook(siteUrl, published);
+        const book = new AddressBook(addresses, published);
         /** IDs of items that another published item or a menu links to. */
         const linked = new Set<number>();
         const uses: LinkUse[] = [];
 
         for (const post of posts) {
           const isPublished = post.status === 'publish';
-          const links = linksOf(post, wp.siteUrl);
+          const links = linksOf(post, addresses);
           if (isPublished) {
             linkedIds(post, links, book).forEach((id) => linked.add(id));
           }
@@ -201,7 +207,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
             _fields: 'id,title,url,type,object_id',
           });
           for (const item of menuItems.items) {
-            const url = resolveHref(item.url, `${wp.siteUrl}/`);
+            const url = resolveHref(item.url, homeBase(addresses));
             const id = item.type === 'post_type' ? item.object_id : url && book.find(url);
             if (id !== undefined) {
               linked.add(id);
@@ -219,15 +225,18 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           }
         }
 
-        const skipped = { external: 0, not_safe_to_open: 0 };
+        const requestable = await addresses.forRequests();
+        const skipped = { external: 0, not_safe_to_open: 0, private_frontend: 0 };
         const toCheck = new Map<string, URL>();
         const sources = new Map<string, LinkSource[]>();
         for (const { url, source } of uses) {
-          if (book.isHome(url) || book.find(url) !== undefined) {
+          if (book.isKnown(url)) {
             continue;
           }
-          if (!isSameSite(url, siteUrl)) {
+          if (!addresses.isOwn(url)) {
             skipped.external += 1;
+          } else if (!requestable.isOwn(url)) {
+            skipped.private_frontend += 1;
           } else if (!isSafeToOpen(url)) {
             skipped.not_safe_to_open += 1;
           } else {
@@ -237,7 +246,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           }
         }
 
-        const results = await checkLinks(new Map([...toCheck].slice(0, max_checks)), siteUrl, deadline);
+        const results = await checkLinks(new Map([...toCheck].slice(0, max_checks)), requestable, deadline);
         const report = (kind: LinkStatus['kind']): Record<string, unknown>[] =>
           [...results].flatMap(([key, status]) => {
             if (status.kind !== kind) {
@@ -267,7 +276,12 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           menus_checked: canReadMenus && !only,
           links_found: uses.length,
           addresses_requested: results.size,
-          skipped,
+          skipped: {
+            external: skipped.external,
+            not_safe_to_open: skipped.not_safe_to_open,
+            ...(skipped.private_frontend > 0 ? { private_frontend: skipped.private_frontend } : {}),
+          },
+          ...(skipped.private_frontend > 0 ? { skipped_note: PRIVATE_FRONTEND_NOTE } : {}),
           ...(unchecked > 0
             ? { not_checked: unchecked, not_checked_note: 'Raise max_checks or set post_type to check the rest.' }
             : {}),
@@ -326,7 +340,8 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           loadLinkPosts(wp, site, 'publish'),
         ]);
         const published = loaded.flatMap((type) => type.items);
-        const book = new AddressBook(new URL(wp.siteUrl), published);
+        const addresses = await site.addresses();
+        const book = new AddressBook(addresses, published);
         const others = published.filter((post) => post.id !== id);
         const titles = others.map(titleOf);
         const textsOf = (post: LinkPost): LinkableText[] =>
@@ -358,7 +373,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
             ...(book.isHome(new URL(target.link)) ? [] : [{ text: titleOf(target), given: false }]),
           ];
           for (const post of others) {
-            if (linkedIds(post, linksOf(post, wp.siteUrl), book).has(id)) {
+            if (linkedIds(post, linksOf(post, addresses), book).has(id)) {
               continue;
             }
             const found = findMention(maskPhrases(textsOf(post), longer), wanted);
@@ -369,7 +384,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         }
 
         const outgoing: Record<string, unknown>[] = [];
-        const linked = linkedIds(target, linksOf(target, wp.siteUrl), book);
+        const linked = linkedIds(target, linksOf(target, addresses), book);
         const targetTexts = textsOf(target);
         for (const post of others) {
           if (linked.has(post.id) || book.isHome(new URL(post.link))) {

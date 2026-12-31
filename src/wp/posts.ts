@@ -1,5 +1,4 @@
 import { WpApiError, type WpClient } from './client.js';
-import { isSameSite, linkKey } from './links.js';
 import { collectRelatedRefs, toDetail, toSummary, type PostSummary } from './shape.js';
 import type { SiteModel } from './site-model.js';
 import type { WpPost, WpTerm } from './types.js';
@@ -76,10 +75,9 @@ export async function findPostByUrl<T extends { readonly link: string }>(
   fields: string,
 ): Promise<T | undefined> {
   const url = new URL(address);
-  const siteUrl = new URL(wp.siteUrl);
-  const types = await site.postTypes();
+  const [addresses, types] = await Promise.all([site.addresses(), site.postTypes()]);
 
-  const id = isSameSite(url, siteUrl) ? idInUrl(url) : undefined;
+  const id = addresses.isOwn(url) ? idInUrl(url) : undefined;
   if (id !== undefined) {
     for (const type of types) {
       try {
@@ -94,8 +92,8 @@ export async function findPostByUrl<T extends { readonly link: string }>(
     return undefined;
   }
 
-  const wanted = linkKey(url, false);
-  const isHome = wanted === linkKey(siteUrl);
+  const wanted = addresses.key(url, false);
+  const isHome = addresses.isHome(url, false);
   const slug = url.pathname.split('/').filter(Boolean).pop();
   if (!isHome && !slug) {
     return undefined;
@@ -106,7 +104,10 @@ export async function findPostByUrl<T extends { readonly link: string }>(
       ...(isHome ? { per_page: 100 } : { slug: safeDecode(slug!) }),
       _fields: fields,
     });
-    const match = res.data.find((post) => linkKey(new URL(post.link), false) === wanted);
+    const match = res.data.find((post) => {
+      const link = new URL(post.link);
+      return isHome ? addresses.isHome(link) : addresses.key(link, false) === wanted;
+    });
     if (match) {
       return match;
     }

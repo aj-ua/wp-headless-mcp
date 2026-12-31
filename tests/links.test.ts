@@ -4,11 +4,13 @@ import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerLinkTools } from '../src/tools/links.js';
 import type { QueryValue } from '../src/wp/client.js';
+import { SiteAddresses } from '../src/wp/frontend.js';
 import { AddressBook, checkLink, checkLinks, collectLinks, isSafeToOpen, linkKey } from '../src/wp/links.js';
 import { SiteModel } from '../src/wp/site-model.js';
 import { fakeWp } from './helpers.js';
 
 const SITE = new URL('http://aj-ua.local');
+const ADDRESSES = new SiteAddresses(SITE.origin);
 const at = (path: string): URL => new URL(path, SITE);
 
 /** Answers by path: a status, or [status, redirect target]. Unlisted paths are 404. Returns the requests made. */
@@ -62,7 +64,7 @@ describe('collectLinks', () => {
 });
 
 describe('addresses', () => {
-  const book = new AddressBook(SITE, [
+  const book = new AddressBook(ADDRESSES, [
     { id: 4, link: 'http://aj-ua.local/' },
     { id: 7, link: 'http://aj-ua.local/caf%C3%A9/' },
   ]);
@@ -97,9 +99,9 @@ describe('addresses', () => {
 describe('checkLink', () => {
   it('reports working, missing, and failing pages', async () => {
     stubSite({ '/ok/': 200, '/error/': 500 });
-    expect(await checkLink(at('/ok/'), SITE)).toEqual({ kind: 'ok' });
-    expect(await checkLink(at('/gone/'), SITE)).toEqual({ kind: 'broken', reason: 'HTTP 404' });
-    expect(await checkLink(at('/error/'), SITE)).toEqual({ kind: 'broken', reason: 'HTTP 500' });
+    expect(await checkLink(at('/ok/'), ADDRESSES)).toEqual({ kind: 'ok' });
+    expect(await checkLink(at('/gone/'), ADDRESSES)).toEqual({ kind: 'broken', reason: 'HTTP 404' });
+    expect(await checkLink(at('/error/'), ADDRESSES)).toEqual({ kind: 'broken', reason: 'HTTP 500' });
   });
 
   it('confirms an error with GET, for servers that reject HEAD', async () => {
@@ -107,14 +109,14 @@ describe('checkLink', () => {
       Promise.resolve(new Response(null, { status: init.method === 'HEAD' ? 405 : 200 })),
     );
     vi.stubGlobal('fetch', send);
-    expect(await checkLink(at('/ok/'), SITE)).toEqual({ kind: 'ok' });
+    expect(await checkLink(at('/ok/'), ADDRESSES)).toEqual({ kind: 'ok' });
     expect(send).toHaveBeenCalledTimes(2);
   });
 
   it('flags a redirect to the home page, whatever its status', async () => {
     stubSite({ '/old/': [301, 'http://aj-ua.local/'], '/old-2/': [302, '/'] });
-    expect(await checkLink(at('/old/'), SITE)).toEqual({ kind: 'redirects_to_home' });
-    expect(await checkLink(at('/old-2/'), SITE)).toEqual({ kind: 'redirects_to_home' });
+    expect(await checkLink(at('/old/'), ADDRESSES)).toEqual({ kind: 'redirects_to_home' });
+    expect(await checkLink(at('/old-2/'), ADDRESSES)).toEqual({ kind: 'redirects_to_home' });
   });
 
   it('reports only permanent redirects to another address', async () => {
@@ -128,11 +130,11 @@ describe('checkLink', () => {
       '/new/': 200,
       '/slash/': 200,
     });
-    expect(await checkLink(at('/moved/'), SITE)).toEqual({ kind: 'redirected', to: 'http://aj-ua.local/new/' });
-    expect(await checkLink(at('/temporary/'), SITE)).toEqual({ kind: 'ok' });
-    expect(await checkLink(at('/slash'), SITE)).toEqual({ kind: 'ok' });
-    expect(await checkLink(at('/dead-end/'), SITE)).toEqual({ kind: 'broken', reason: 'HTTP 404' });
-    expect(await checkLink(at('/loop/'), SITE)).toEqual({ kind: 'broken', reason: 'Redirect loop' });
+    expect(await checkLink(at('/moved/'), ADDRESSES)).toEqual({ kind: 'redirected', to: 'http://aj-ua.local/new/' });
+    expect(await checkLink(at('/temporary/'), ADDRESSES)).toEqual({ kind: 'ok' });
+    expect(await checkLink(at('/slash'), ADDRESSES)).toEqual({ kind: 'ok' });
+    expect(await checkLink(at('/dead-end/'), ADDRESSES)).toEqual({ kind: 'broken', reason: 'HTTP 404' });
+    expect(await checkLink(at('/loop/'), ADDRESSES)).toEqual({ kind: 'broken', reason: 'Redirect loop' });
   });
 
   it('never leaves the site or opens an unsafe redirect target', async () => {
@@ -140,18 +142,18 @@ describe('checkLink', () => {
       '/out/': [301, 'http://127.0.0.1:8080/admin'],
       '/account/': [302, '/wp-login.php?redirect_to=x'],
     });
-    expect(await checkLink(at('/out/'), SITE)).toEqual({ kind: 'redirected', to: 'http://127.0.0.1:8080/admin' });
-    expect(await checkLink(at('/account/'), SITE)).toEqual({ kind: 'ok' });
-    await checkLink(new URL('https://www.aj-ua.local/out/'), SITE);
+    expect(await checkLink(at('/out/'), ADDRESSES)).toEqual({ kind: 'redirected', to: 'http://127.0.0.1:8080/admin' });
+    expect(await checkLink(at('/account/'), ADDRESSES)).toEqual({ kind: 'ok' });
+    await checkLink(new URL('https://www.aj-ua.local/out/'), ADDRESSES);
     expect(requests.every((entry) => entry.startsWith('HEAD http://aj-ua.local/'))).toBe(true);
   });
 
   it('does not call a blocked or failed request a broken link', async () => {
     stubSite({ '/private/': 403, '/maintenance/': 503 });
-    expect(await checkLink(at('/private/'), SITE)).toEqual({ kind: 'unverified', reason: 'HTTP 403' });
-    expect(await checkLink(at('/maintenance/'), SITE)).toEqual({ kind: 'unverified', reason: 'HTTP 503' });
+    expect(await checkLink(at('/private/'), ADDRESSES)).toEqual({ kind: 'unverified', reason: 'HTTP 403' });
+    expect(await checkLink(at('/maintenance/'), ADDRESSES)).toEqual({ kind: 'unverified', reason: 'HTTP 503' });
     vi.stubGlobal('fetch', () => Promise.reject(new TypeError('fetch failed')));
-    expect(await checkLink(at('/x/'), SITE)).toEqual({ kind: 'unverified', reason: 'Request failed' });
+    expect(await checkLink(at('/x/'), ADDRESSES)).toEqual({ kind: 'unverified', reason: 'Request failed' });
   });
 });
 
@@ -160,10 +162,10 @@ describe('checkLinks', () => {
 
   it('stops at the deadline and when the site asks for fewer requests', async () => {
     const requests = stubSite({});
-    expect((await checkLinks(many, SITE, Date.now() - 1)).size).toBe(0);
+    expect((await checkLinks(many, ADDRESSES, Date.now() - 1)).size).toBe(0);
     expect(requests).toEqual([]);
     vi.stubGlobal('fetch', () => Promise.resolve(new Response(null, { status: 429 })));
-    expect((await checkLinks(many, SITE, Date.now() + 5000)).size).toBeLessThanOrEqual(5);
+    expect((await checkLinks(many, ADDRESSES, Date.now() + 5000)).size).toBeLessThanOrEqual(5);
   });
 });
 
@@ -265,5 +267,126 @@ describe('check_links', () => {
     const data = await run({ post_type: 'project', include_drafts: true });
     expect(data.broken.map((item) => item.url)).toEqual(['http://aj-ua.local/lost/']);
     expect((await run({ post_type: 'nope' })).error).toContain('Unknown post type "nope"');
+  });
+});
+
+describe('a Site Address on a separate frontend', () => {
+  const page = (id: number, path: string, html = ''): Record<string, unknown> => ({
+    id,
+    type: 'page',
+    status: 'publish',
+    link: `https://203.0.113.5${path}`,
+    title: { rendered: `Item ${id}` },
+    content: { rendered: html },
+    acf: [],
+  });
+
+  /** Literal IP addresses keep DNS out of the tests: 203.0.113.0/24 and 198.51.100.0/24 count as public. */
+  async function run(wordpress: string, frontend: string, answers: Parameters<typeof stubSite>[0]): Promise<unknown> {
+    const move = (value: string): string => value.replaceAll('https://203.0.113.5', frontend);
+    const pages = [
+      page(
+        1,
+        '/',
+        '<a href="https://203.0.113.5/gone/">Old</a><a href="/about/">About</a><a href="https://x.test/">X</a>',
+      ),
+      page(2, '/about/', `<a href="${wordpress}/about/">Backend</a>`),
+    ];
+    const { wp } = fakeWp({
+      '': { home: frontend },
+      'wp/v2/posts': [],
+      'wp/v2/project': [],
+      'wp/v2/pages': JSON.parse(move(JSON.stringify(pages))),
+    });
+    Object.assign(wp, { siteUrl: wordpress });
+    const requests = stubSite(answers);
+    const tools: Record<string, (args: Record<string, unknown>) => Promise<{ content: { text: string }[] }>> = {};
+    const server = { registerTool: (name: string, _config: unknown, handler: never) => (tools[name] = handler) };
+    registerLinkTools(server as unknown as McpServer, wp, new SiteModel(wp), false);
+    const result = await tools.check_links!({ include_drafts: false, include_unlinked: true, max_checks: 100 });
+    return { requests, ...(JSON.parse(result.content[0]!.text) as object) };
+  }
+
+  it('checks frontend links on the frontend, and WordPress links on WordPress', async () => {
+    const data = await run('http://198.51.100.7', 'https://203.0.113.5', {
+      '/about/': [301, 'https://203.0.113.5/about/?x'],
+    });
+    expect(data).toMatchObject({
+      requests: expect.arrayContaining(['GET https://203.0.113.5/gone/', 'HEAD http://198.51.100.7/about/']),
+      skipped: { external: 1, not_safe_to_open: 0 },
+      broken: [{ url: 'https://203.0.113.5/gone/' }],
+      unlinked_total: 0,
+    });
+  });
+
+  it('does not open a private frontend named by a public site', async () => {
+    const data = await run('http://198.51.100.7', 'http://10.0.0.5', { '/about/': 200 });
+    expect(data).toMatchObject({ requests: ['HEAD http://198.51.100.7/about/'], skipped: { private_frontend: 1 } });
+    expect(data).toHaveProperty('skipped_note');
+  });
+
+  it('opens a private frontend when WordPress is private too, as in local development', async () => {
+    const data = await run('http://10.0.0.4', 'http://10.0.0.5:4321', { '/about/': 200 });
+    expect(data).toMatchObject({ broken: [{ url: 'http://10.0.0.5:4321/gone/' }], skipped: { external: 1 } });
+  });
+
+  it('follows a redirect from WordPress to the frontend', async () => {
+    const site = new SiteAddresses('http://wp.test', 'https://front.test');
+    vi.stubGlobal(
+      'fetch',
+      vi.fn((url: URL) =>
+        Promise.resolve(
+          url.host === 'wp.test'
+            ? new Response(null, { status: 301, headers: { location: `https://front.test${url.pathname}` } })
+            : new Response(null, { status: url.pathname === '/a/' ? 200 : 404 }),
+        ),
+      ),
+    );
+    expect(await checkLink(new URL('http://wp.test/a/'), site)).toEqual({
+      kind: 'redirected',
+      to: 'https://front.test/a/',
+    });
+    expect(await checkLink(new URL('http://wp.test/b/'), site)).toEqual({ kind: 'broken', reason: 'HTTP 404' });
+  });
+});
+
+describe('SiteAddresses', () => {
+  it('treats a missing, invalid, or same-domain Site Address as one site', () => {
+    for (const home of [undefined, '', 'nonsense', 'https://www.wp.test/']) {
+      expect(new SiteAddresses('http://wp.test', home).hasFrontend).toBe(false);
+    }
+  });
+
+  it('treats a port that WordPress leaves out as the same server', async () => {
+    const site = new SiteAddresses('http://wp.test:8000', 'http://wp.test');
+    expect(site.hasFrontend).toBe(false);
+    expect(site.isHome(new URL('http://wp.test/'))).toBe(true);
+    expect(site.key(new URL('http://wp.test:8000/a/'))).toBe(site.key(new URL('http://wp.test/a')));
+
+    const requests = stubSite({
+      '/old/': [301, 'http://wp.test/new/'],
+      '/new/': 200,
+      '/slash': [301, '/slash/'],
+      '/slash/': 200,
+    });
+    expect(await checkLink(new URL('http://wp.test/old/'), site)).toMatchObject({ kind: 'redirected' });
+    expect(await checkLink(new URL('http://wp.test/slash'), site)).toEqual({ kind: 'ok' });
+    expect(requests.every((request) => request.includes('http://wp.test:8000/'))).toBe(true);
+
+    stubSite({ '/any/': [301, 'http://wp.test/any/'] });
+    expect(await checkLink(new URL('http://wp.test/any/'), site)).toEqual({
+      kind: 'unverified',
+      reason: 'WordPress redirects to its own address, http://wp.test',
+    });
+  });
+
+  it('treats another port as a frontend when WordPress names it', () => {
+    expect(new SiteAddresses('http://localhost:8080', 'http://localhost:4321').hasFrontend).toBe(true);
+  });
+
+  it('knows the home page of a WordPress installed in a subfolder', () => {
+    const site = new SiteAddresses('http://wp.test/core', 'http://wp.test');
+    expect(site.isHome(new URL('http://wp.test/'))).toBe(true);
+    expect(site.isHome(new URL('http://wp.test/about/'))).toBe(false);
   });
 });

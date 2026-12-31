@@ -1,4 +1,5 @@
 import { decodeEntities, htmlToText, looksLikeHtml } from './format.js';
+import type { SiteAddresses } from './frontend.js';
 
 const LINK_TEXT_CHARS = 80;
 const MAX_REDIRECTS = 5;
@@ -119,32 +120,49 @@ export function collectLinks(item: { readonly html: string; readonly acf: unknow
 /** Published items by address, so links to them need no request. */
 export class AddressBook {
   private readonly ids = new Map<string, number>();
-  private readonly home: string;
+  private readonly exact = new Set<string>();
 
-  public constructor(site: URL, items: readonly { readonly id: number; readonly link: string }[]) {
-    this.home = linkKey(site);
+  public constructor(
+    private readonly site: SiteAddresses,
+    items: readonly { readonly id: number; readonly link: string }[],
+  ) {
     for (const item of items) {
-      this.ids.set(linkKey(new URL(item.link)), item.id);
+      const url = new URL(item.link);
+      this.ids.set(site.key(url), item.id);
+      this.exact.add(linkKey(url));
     }
   }
 
   public isHome(url: URL): boolean {
-    return linkKey(url) === this.home;
+    return this.site.isHome(url);
+  }
+
+  /**
+   * True when a link needs no request. A path that is published on the frontend can be missing on the
+   * WordPress domain, or the other way around, so the domain has to match too.
+   */
+  public isKnown(url: URL): boolean {
+    return (
+      this.isHome(url) || (this.find(url) !== undefined && (this.hasDomainOf(url) || this.site.isHome(url, false)))
+    );
   }
 
   /** The published item a link points to, if any. */
   public find(url: URL): number | undefined {
-    const exact = this.ids.get(linkKey(url));
+    const exact = this.ids.get(this.site.key(url));
     if (exact !== undefined || url.search === '') {
       return exact;
     }
-    const path = linkKey(url, false);
-    if (path !== this.home) {
-      return this.ids.get(path);
+    if (!this.site.isHome(url, false)) {
+      return this.ids.get(this.site.key(url, false));
     }
     // On the home page the query picks the content: /?p=12 is post 12, or a dead link if there is no such post.
     const id = Number(url.searchParams.get('p') ?? url.searchParams.get('page_id'));
     return [...this.ids.values()].includes(id) ? id : undefined;
+  }
+
+  private hasDomainOf(url: URL): boolean {
+    return this.exact.has(linkKey(url)) || this.exact.has(linkKey(url, false));
   }
 }
 
@@ -160,11 +178,10 @@ async function request(url: URL): Promise<Response> {
 }
 
 /** Opens an internal link and follows redirects, as long as they stay on the site and are safe to open. */
-export async function checkLink(link: URL, site: URL): Promise<LinkStatus> {
-  // Always ask the configured origin, so a link can't choose another scheme, port, or "www." host.
-  let url = new URL(`${link.pathname}${link.search}`, site.origin);
+export async function checkLink(link: URL, site: SiteAddresses): Promise<LinkStatus> {
+  let url = new URL(`${link.pathname}${link.search}`, site.originFor(link));
   const start = linkKey(url);
-  const home = linkKey(site);
+  const startsAtHome = site.isHome(url);
   let permanent = true;
 
   try {
@@ -174,11 +191,17 @@ export async function checkLink(link: URL, site: URL): Promise<LinkStatus> {
 
       if (status >= 300 && status < 400 && location) {
         permanent &&= status === 301 || status === 308;
-        url = new URL(location, url);
-        if (linkKey(url) === home && start !== home) {
+        const from = url.href;
+        const target = new URL(location, url);
+        url = site.redirectTarget(target);
+        // WordPress only drops the port here, whether or not the page exists, so following it would never end.
+        if (url.href === from && target.href !== from) {
+          return { kind: 'unverified', reason: `WordPress redirects to its own address, ${target.origin}` };
+        }
+        if (site.isHome(url) && !startsAtHome) {
           return { kind: 'redirects_to_home' };
         }
-        if (!isSameSite(url, site) || !isSafeToOpen(url)) {
+        if (!site.isOwn(url) || !isSafeToOpen(url)) {
           return permanent ? { kind: 'redirected', to: url.href } : { kind: 'ok' };
         }
         continue;
@@ -205,7 +228,7 @@ export async function checkLink(link: URL, site: URL): Promise<LinkStatus> {
  */
 export async function checkLinks(
   links: ReadonlyMap<string, URL>,
-  site: URL,
+  site: SiteAddresses,
   deadline: number,
 ): Promise<Map<string, LinkStatus>> {
   const results = new Map<string, LinkStatus>();
