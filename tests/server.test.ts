@@ -68,6 +68,20 @@ afterEach(() => {
   vi.unstubAllGlobals();
 });
 
+describe('check_frontend', () => {
+  const FRONTEND = { FRONTEND_URL: 'https://front.test' };
+
+  it.each(['editor', 'dev'])('is in the %s profile when the site has a frontend', async (profile) => {
+    const env = { MCP_PROFILE: profile, ...CREDENTIALS };
+    expect((await capabilities({ ...env, ...FRONTEND })).tools).toContain('check_frontend');
+    expect((await capabilities(env)).tools).not.toContain('check_frontend');
+  });
+
+  it('is not in the public profile', async () => {
+    expect((await capabilities({ MCP_PROFILE: 'public', ...FRONTEND })).tools).not.toContain('check_frontend');
+  });
+});
+
 describe('profiles', () => {
   it('public: read tools only, and never signs in even with credentials set', async () => {
     const { tools, prompts } = await capabilities({ MCP_PROFILE: 'public', ...CREDENTIALS });

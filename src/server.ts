@@ -9,6 +9,7 @@ import { registerContentTools } from './tools/content.js';
 import { registerCptTools, resolveCpts, withoutPostType, type ResolvedCpt } from './tools/cpt.js';
 import { registerDevTools } from './tools/dev.js';
 import { registerEditorTools } from './tools/editor.js';
+import { registerFrontendTools } from './tools/frontend.js';
 import { registerLinkTools } from './tools/links.js';
 import { registerRevisionTools } from './tools/revisions.js';
 import { registerSeoTools } from './tools/seo.js';
@@ -35,6 +36,7 @@ function buildInstructions(
   cpts: ResolvedCpt[],
   features: SiteFeatures,
   user: CurrentUser | undefined,
+  hasFrontend: boolean,
 ): string {
   const cptHint =
     cpts.length > 0
@@ -73,6 +75,11 @@ function buildInstructions(
       'show the WordPress address, so cite "url" instead. '
     : '';
 
+  const frontendCheckHint =
+    hasFrontend && config.profile !== 'public'
+      ? 'check_frontend compares frontend pages with WordPress: missing or outdated pages, canonical, and noindex. '
+      : '';
+
   return (
     intro +
     frontendHint +
@@ -85,6 +92,7 @@ function buildInstructions(
     shopHint +
     editorHint +
     devHint +
+    frontendCheckHint +
     'Cite the item URL when answering questions about site content.'
   );
 }
@@ -139,7 +147,14 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     cpts = withoutPostType(cpts, PRODUCT_POST_TYPE);
   }
 
-  const instructions = buildInstructions(config, cpts, features, user);
+  let hasFrontend = config.frontendUrl !== undefined;
+  try {
+    hasFrontend = (await site.addresses()).frontend !== undefined;
+  } catch (error) {
+    console.error(`Could not look for a separate frontend: ${(error as Error).message}`);
+  }
+
+  const instructions = buildInstructions(config, cpts, features, user, hasFrontend);
   const canManageMenus = can(user, 'edit_theme_options');
 
   return () => {
@@ -173,6 +188,10 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     // Developer tools: dev profile only. Read-only.
     if (config.profile === 'dev') {
       registerDevTools(server, wp, site, acfSchema, features);
+    }
+
+    if (hasFrontend && config.profile !== 'public') {
+      registerFrontendTools(server, wp, site);
     }
 
     registerPrompts(server, {
