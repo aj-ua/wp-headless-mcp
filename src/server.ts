@@ -10,6 +10,7 @@ import { registerCptTools, resolveCpts, withoutPostType, type ResolvedCpt } from
 import { registerDevTools } from './tools/dev.js';
 import { registerEditorTools } from './tools/editor.js';
 import { registerLinkTools } from './tools/links.js';
+import { registerRevisionTools } from './tools/revisions.js';
 import { registerSeoTools } from './tools/seo.js';
 import { registerSiteTools } from './tools/site.js';
 import { registerTextEditTools } from './tools/text-edit.js';
@@ -21,6 +22,7 @@ import { WpClient } from './wp/client.js';
 import { CompanyInfoService } from './wp/company.js';
 import { detectFeatures, loadFeatures, type SiteFeatures } from './wp/features.js';
 import { PostService } from './wp/posts.js';
+import { RevisionService } from './wp/revisions.js';
 import { SiteModel } from './wp/site-model.js';
 import { WooCatalog } from './wp/woo.js';
 
@@ -50,7 +52,7 @@ function buildInstructions(
     config.profile === 'editor'
       ? `You are signed in as "${user?.name ?? 'unknown'}". Post editing tools only create or change drafts and pending items; ` +
         'they never publish or delete. To change a published item, create_draft with copy_from, then share the ' +
-        'preview and edit links so a person can review and publish it. Send bodies as simple HTML; they are saved in the format of the editor the site uses. To change existing text, use get_stored_html and edit_draft_text, which leave the rest of the item untouched. compare_draft shows what a draft copy changes. Use find_media to reuse an image from the media library before ' +
+        'preview and edit links so a person can review and publish it. Send bodies as simple HTML; they are saved in the format of the editor the site uses. To change existing text, use get_stored_html and edit_draft_text, which leave the rest of the item untouched. compare_draft shows what a draft copy changes. list_revisions and compare_revision show who changed the text of an item, when, and how; they do not cover ACF fields. Use find_media to reuse an image from the media library before ' +
         'uploading a new one, and content_audit to find content to improve. check_links finds broken internal links, and suggest_links finds places to add one. update_media sets alt text, captions, and ' +
         'titles on existing files; unlike post edits, those changes are live immediately, so tell the user. '
       : '';
@@ -98,6 +100,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
   const wp = new WpClient(clientConfig);
   const site = new SiteModel(wp);
   const posts = new PostService(wp, site);
+  const revisions = new RevisionService(wp, site);
   const acfSchema = new AcfSchema(wp, site, config.acfJsonPath);
   const company = new CompanyInfoService(wp);
   const acfSearch = new AcfSearch(wp, site);
@@ -151,8 +154,9 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
 
     // Editing tools: editor profile only. Posts are saved as drafts, media text is changed live, and nothing is published or deleted.
     if (config.profile === 'editor') {
-      registerEditorTools(server, wp, site, posts, acfSchema, features.woocommerce);
+      registerEditorTools(server, wp, site, posts, revisions, acfSchema, features.woocommerce);
       registerTextEditTools(server, wp, site, posts);
+      registerRevisionTools(server, wp, posts, revisions);
       registerAuditTools(server, wp, site, features);
       registerLinkTools(server, wp, site, canManageMenus);
       if (canManageMenus) {

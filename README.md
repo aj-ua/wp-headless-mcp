@@ -114,6 +114,7 @@ The `editor` and `dev` profiles need one. In wp-admin, go to Users â†’ Profile â
 
 - "Which projects are missing a featured image or SEO description?"
 - "Draft a case study for our latest project in the same style as the others."
+- "What changed on the About page since October, and who changed it?"
 - "Which pages mention our web design service without linking to it?"
 
 **Developers**
@@ -181,6 +182,8 @@ WordPress's own user roles still apply: the AI can only do what the signed-in us
 | `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups    |
 | `list_drafts`       | Drafts and pending items with edit links                                       |
 | `compare_draft`     | What a draft changes compared with its original, including ACF fields          |
+| `list_revisions`    | Who saved an item and when, and whether its title, body, or excerpt changed    |
+| `compare_revision`  | Text changes between a revision and the current item or another revision       |
 | `find_media`        | Search the media library for files to reuse, or images without alt text        |
 | `upload_media`      | Add an image or PDF from a public URL, with alt text                           |
 | `update_media`      | Set alt text, caption, or title on an existing file; live immediately          |
@@ -285,6 +288,7 @@ The `dev` profile's `check_site_requirements` tool checks these for you.
 **Known limits**
 
 - **ACF options pages** (site-wide settings such as phone and email) aren't available through the REST API.
+- **Revision history** covers title, body, and excerpt, for post types that support revisions. ACF changes aren't in REST revisions, so on pages built with ACF it shows who saved and when, but not what changed.
 - **Menus** need a signed-in Administrator.
 - **WooCommerce** is read-only and covers the public catalog, never carts, orders, or customers. Exact stock counts appear only when the shop displays them, and prices, stock, and variations can't be edited or copied into drafts.
 

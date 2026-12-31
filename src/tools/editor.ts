@@ -7,6 +7,7 @@ import { diffValues, type FieldChange } from '../wp/diff.js';
 import { decodeEntities } from '../wp/format.js';
 import { downloadForUpload } from '../wp/media.js';
 import type { EditablePost, PostService } from '../wp/posts.js';
+import type { RevisionService } from '../wp/revisions.js';
 import type { SiteModel } from '../wp/site-model.js';
 import type { WpPost, WpTerm } from '../wp/types.js';
 import { READ_ONLY } from './inputs.js';
@@ -198,6 +199,7 @@ export function registerEditorTools(
   wp: WpClient,
   site: SiteModel,
   posts: PostService,
+  revisions: RevisionService,
   acfSchema: AcfSchema,
   hasShop: boolean,
 ): void {
@@ -221,6 +223,15 @@ export function registerEditorTools(
           .describe(
             'ID of an item of the same post type to copy (title, content, excerpt, template, image, terms, ACF)',
           ),
+        from_revision: z
+          .number()
+          .int()
+          .positive()
+          .optional()
+          .describe(
+            'With copy_from: take title, content, and excerpt from this older revision (see list_revisions). ' +
+              'Everything else comes from the item as it is now.',
+          ),
         title: z.string().min(1).optional().describe('Title. Required unless copy_from is set.'),
         content_html: z
           .string()
@@ -241,7 +252,18 @@ export function registerEditorTools(
     },
     async (input) => {
       try {
-        const source = input.copy_from ? await posts.getForEdit(input.post_type, input.copy_from) : undefined;
+        if (input.from_revision && !input.copy_from) {
+          throw new Error('from_revision needs copy_from: the ID of the item the revision belongs to.');
+        }
+        const current = input.copy_from ? await posts.getForEdit(input.post_type, input.copy_from) : undefined;
+        const revision =
+          current && input.from_revision
+            ? await revisions.get(input.post_type, current.id, input.from_revision)
+            : undefined;
+        const source =
+          current && revision
+            ? { ...current, title: revision.title, content: revision.content, excerpt: revision.excerpt }
+            : current;
         const title = input.title ?? (source ? `${source.title} (draft copy)` : undefined);
         if (!title) {
           throw new Error('Provide a title, or copy_from to copy one.');
@@ -279,6 +301,14 @@ export function registerEditorTools(
           savedResult(siteUrl, saved, {
             ...newBody?.info,
             ...(source ? { copied_from: { id: source.id, url: source.link } } : {}),
+            ...(revision
+              ? {
+                  from_revision: { id: revision.id, date: revision.date },
+                  revision_note:
+                    'Only title, content, and excerpt come from the revision. Template, image, terms, and ACF fields ' +
+                    'are the current ones, so check that they still fit the older text.',
+                }
+              : {}),
             ...(hasShop && saved.type === 'product' ? { product_note: PRODUCT_NOTE } : {}),
           }),
         );
