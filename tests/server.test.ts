@@ -79,6 +79,8 @@ describe('profiles', () => {
       'list_drafts',
       'find_media',
       'compare_draft',
+      'list_revisions',
+      'compare_revision',
       'check_links',
       'suggest_links',
       'get_stored_html',
@@ -98,6 +100,8 @@ describe('profiles', () => {
         'list_drafts',
         'find_media',
         'compare_draft',
+        'list_revisions',
+        'compare_revision',
         'check_links',
         'suggest_links',
         'get_stored_html',
@@ -112,6 +116,8 @@ describe('profiles', () => {
     expect(tools).toEqual(expect.arrayContaining(DEV_TOOLS));
     expect(tools).not.toContain('find_media');
     expect(tools).not.toContain('compare_draft');
+    expect(tools).not.toContain('list_revisions');
+    expect(tools).not.toContain('compare_revision');
     expect(tools).not.toContain('check_links');
     expect(tools).not.toContain('suggest_links');
     expect(tools).not.toContain('get_stored_html');
