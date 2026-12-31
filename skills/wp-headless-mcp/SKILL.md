@@ -27,6 +27,7 @@ The server runs in one of three profiles. The tools you can see tell you which o
 - **public**: read published content only. No editing tools.
 - **editor**: adds `create_draft`, `update_post`, `get_stored_html`, `edit_draft_text`, `update_acf_fields`, `list_drafts`, `compare_draft`, `list_revisions`, `compare_revision`, `find_media`, `upload_media`, `update_media`, `content_audit`, `check_links`, `suggest_links`, and `get_menu`.
 - **dev**: adds `describe_content_model`, `get_acf_schema`, `sample_payload`, `generate_ts_types`, `check_site_requirements`, and `site_health`.
+- **editor** and **dev** also get `check_frontend` when the site has a separate frontend.
 
 If the user asks for something the current profile can't do (for example, editing in the public profile), explain which profile they need and that it requires a WordPress Application Password set in their client configuration.
 
@@ -84,6 +85,15 @@ For a new post, use `create_draft`. Send the body as simple HTML without inline 
 `suggest_links` finds items that mention one item without linking to it, and the other way round. Pass other names for the item as `phrases`. Read the `context` first and drop suggestions where the title is just an ordinary word. `plain_text_field` means the field may not be able to hold a link. Add agreed links in a draft copy with `edit_draft_text`.
 
 To fix alt text, propose the wording first, then set it with `update_media` once the user agrees. Base it on what the image shows, not on the file name alone. Media changes are live immediately, and existing text is only replaced with `overwrite`, so ask before using it. Images already inserted in body HTML keep their old alt text.
+
+### Check a headless frontend (editor and dev profiles)
+
+`check_frontend` is available when the site has a separate frontend. Without arguments it compares the most recently changed items with their pages; with `url`, or `post_type` and `id`, it checks one item and shows cache headers.
+
+1. Treat results as findings, not proof. `content_differs` means the page is outdated or the frontend doesn't show that field. Compare `changed_in_wordpress` with the cache headers before you call a page outdated.
+2. Ignore `fields_not_shown_anywhere` unless the user expects those fields on the page.
+3. If a whole post type is `missing_page`, its path is probably different. Suggest setting `FRONTEND_PATHS`.
+4. The server can't clear caches or rebuild the frontend. Tell the user which pages need it.
 
 ### Build a headless front end or PWA (dev profile)
 

@@ -22,24 +22,25 @@ All profiles:
 
 `editor` profile:
 
-| Tool                | What it does                                                                   |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `create_draft`      | New draft, optionally copied from an existing item (`copy_from`)               |
-| `update_post`       | Change a draft or pending item; can submit it for review                       |
-| `get_stored_html`   | The body, excerpt, or an ACF text field as stored, with HTML and block markers |
-| `edit_draft_text`   | Replace exact text in a draft and leave the rest untouched                     |
-| `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups    |
-| `list_drafts`       | Drafts and pending items with edit links                                       |
-| `compare_draft`     | What a draft changes compared with its original, including ACF fields          |
-| `list_revisions`    | Who saved an item and when, and whether its title, body, or excerpt changed    |
-| `compare_revision`  | Text changes between a revision and the current item or another revision       |
-| `find_media`        | Search the media library for files to reuse, or images without alt text        |
-| `upload_media`      | Add an image or PDF from a public URL, with alt text                           |
-| `update_media`      | Set alt text, caption, or title on an existing file; live immediately          |
-| `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content            |
-| `check_links`       | Broken, redirected, and missing internal links, and items nothing links to     |
-| `suggest_links`     | Items that mention each other without a link, in both directions               |
-| `get_menu`          | Navigation menus as a tree (Administrators only)                               |
+| Tool                | What it does                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `create_draft`      | New draft, optionally copied from an existing item (`copy_from`)                                                                     |
+| `update_post`       | Change a draft or pending item; can submit it for review                                                                             |
+| `get_stored_html`   | The body, excerpt, or an ACF text field as stored, with HTML and block markers                                                       |
+| `edit_draft_text`   | Replace exact text in a draft and leave the rest untouched                                                                           |
+| `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups                                                          |
+| `list_drafts`       | Drafts and pending items with edit links                                                                                             |
+| `compare_draft`     | What a draft changes compared with its original, including ACF fields                                                                |
+| `list_revisions`    | Who saved an item and when, and whether its title, body, or excerpt changed                                                          |
+| `compare_revision`  | Text changes between a revision and the current item or another revision                                                             |
+| `find_media`        | Search the media library for files to reuse, or images without alt text                                                              |
+| `upload_media`      | Add an image or PDF from a public URL, with alt text                                                                                 |
+| `update_media`      | Set alt text, caption, or title on an existing file; live immediately                                                                |
+| `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content                                                                  |
+| `check_links`       | Broken, redirected, and missing internal links, and items nothing links to                                                           |
+| `suggest_links`     | Items that mention each other without a link, in both directions                                                                     |
+| `check_frontend`    | Headless sites: frontend pages that are missing or outdated, canonical and noindex problems, and links to WordPress (editor and dev) |
+| `get_menu`          | Navigation menus as a tree (Administrators only)                                                                                     |
 
 `dev` profile:
 

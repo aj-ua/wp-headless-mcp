@@ -63,6 +63,15 @@ export class SiteAddresses {
     return this.all.some((site) => isSameSite(url, site));
   }
 
+  public isOnFrontend(url: URL): boolean {
+    return this.frontend !== undefined && isSameSite(url, this.frontend);
+  }
+
+  /** True for types whose pages the settings keep on WordPress. */
+  public staysOnWordPress(type: string): boolean {
+    return this.patternFor(type) === null;
+  }
+
   /** True for the home page. A query can choose other content (/?p=12), so it counts unless it's ignored. */
   public isHome(url: URL, withQuery = true): boolean {
     const key = linkKey(url, withQuery);
