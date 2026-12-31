@@ -25,7 +25,7 @@ Never ask the user to paste a password or Application Password into the chat. Cr
 The server runs in one of three profiles. The tools you can see tell you which one:
 
 - **public**: read published content only. No editing tools.
-- **editor**: adds `create_draft`, `update_post`, `get_stored_html`, `edit_draft_text`, `update_acf_fields`, `list_drafts`, `compare_draft`, `find_media`, `upload_media`, `update_media`, `content_audit`, `check_links`, `suggest_links`, and `get_menu`.
+- **editor**: adds `create_draft`, `update_post`, `get_stored_html`, `edit_draft_text`, `update_acf_fields`, `list_drafts`, `compare_draft`, `list_revisions`, `compare_revision`, `find_media`, `upload_media`, `update_media`, `content_audit`, `check_links`, `suggest_links`, and `get_menu`.
 - **dev**: adds `describe_content_model`, `get_acf_schema`, `sample_payload`, `generate_ts_types`, `check_site_requirements`, and `site_health`.
 
 If the user asks for something the current profile can't do (for example, editing in the public profile), explain which profile they need and that it requires a WordPress Application Password set in their client configuration.
@@ -60,6 +60,13 @@ At the start of a task, call `list_post_types` to see what the site contains, an
 7. Finish by sharing the draft's preview and edit links, so a person can review it in wp-admin. Publishing a draft copy creates a second item instead of replacing the original, so the reviewer should apply the listed changes to the original. Never tell the user that content is live.
 
 For a new post, use `create_draft`. Send the body as simple HTML without inline styles: by default it is saved as blocks or as plain HTML, depending on what the site already uses. The result's `body_format` shows the choice, and `body_format` in the call overrides it. If `custom_html_blocks` is in the result, tell the user that those parts can only be edited as HTML. To match the site's tone, read two or three recent posts of the same type first.
+
+### Look at an item's history (editor profile)
+
+1. `list_revisions` shows who saved an item and when, and whether the title, body, or excerpt changed.
+2. `compare_revision` shows the changed text. For "what changed since a date", compare the last revision before that date with the current item. For "what did this edit do", set `compare_to` to `previous`.
+3. If the result has an `acf_note`, tell the user that ACF changes aren't covered. Never conclude that such an item didn't change.
+4. To bring an old version back, use `create_draft` with `copy_from` and `from_revision`. Only the title, body, and excerpt are old; the ACF fields, image, and terms are the current ones.
 
 ### Review SEO (sites with Yoast SEO)
 

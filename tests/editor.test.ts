@@ -6,6 +6,7 @@ import { registerEditorTools } from '../src/tools/editor.js';
 import { AcfSchema } from '../src/wp/acf-schema.js';
 import type { WpClient } from '../src/wp/client.js';
 import { PostService } from '../src/wp/posts.js';
+import { RevisionService } from '../src/wp/revisions.js';
 import { SiteModel } from '../src/wp/site-model.js';
 import { ACF_JSON_DIR, fakeWp, PRODUCT_TYPE, TYPES } from './helpers.js';
 
@@ -161,6 +162,7 @@ async function connect(hasShop = false, routes: Record<string, unknown> = {}): P
     writer,
     site,
     new PostService(writer, site),
+    new RevisionService(writer, site),
     new AcfSchema(writer, site, ACF_JSON_DIR),
     hasShop,
   );
@@ -226,6 +228,44 @@ describe('create_draft', () => {
     const result = await call('create_draft', { post_type: 'project', title: 'x', acf: { not_a_field: 1 } });
     expect(result.isError).toBe(true);
     expect(result.text).toContain('Known fields: subtitle, url, info, images');
+    expect(writes).toEqual([]);
+  });
+});
+
+describe('create_draft from a revision', () => {
+  const REVISION = {
+    id: 400,
+    date: '2026-10-01T09:00:00',
+    author: 1,
+    slug: '310-revision-v1',
+    title: { raw: 'Old title' },
+    content: { raw: '<p>Old</p>' },
+    excerpt: { raw: 'Old excerpt' },
+  };
+
+  it('takes the text from the revision and the rest from the current item', async () => {
+    client = await connect(false, { 'wp/v2/project/310/revisions/400': REVISION });
+    const result = await call('create_draft', { post_type: 'project', copy_from: 310, from_revision: 400 });
+    expect(writes).toHaveLength(1);
+    expect(writes[0]).toMatchObject({
+      route: 'wp/v2/project',
+      body: {
+        status: 'draft',
+        title: 'Old title (draft copy)',
+        content: '<p>Old</p>',
+        excerpt: 'Old excerpt',
+        featured_media: 311,
+        acf: { subtitle: 'Company website' },
+      },
+    });
+    const data = JSON.parse(result.text);
+    expect(data.from_revision).toEqual({ id: 400, date: '2026-10-01T09:00:00' });
+    expect(data.revision_note).toContain('ACF');
+  });
+
+  it('refuses from_revision without copy_from', async () => {
+    const result = await call('create_draft', { post_type: 'project', title: 'x', from_revision: 400 });
+    expect(result.isError).toBe(true);
     expect(writes).toEqual([]);
   });
 });
