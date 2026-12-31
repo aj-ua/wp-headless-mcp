@@ -2,6 +2,7 @@ import type { WpClient } from './client.js';
 import { collectText, type FieldText } from './acf-search.js';
 import { detectFeatures } from './features.js';
 import { decodeEntities, htmlToText, truncate } from './format.js';
+import type { SiteModel } from './site-model.js';
 import type { WpPost } from './types.js';
 
 interface WpIndex {
@@ -64,14 +65,17 @@ const ORGANIZATION_TYPES = new Set(['Organization', 'Corporation', 'LocalBusines
 
 /** Site and organization details from the REST index and Yoast's schema graph. */
 export class CompanyInfoService {
-  public constructor(private readonly wp: WpClient) {}
+  public constructor(
+    private readonly wp: WpClient,
+    private readonly site: SiteModel,
+  ) {}
 
   public async index(): Promise<WpIndex> {
     return (await this.wp.get<WpIndex>('')).data;
   }
 
   public async get(): Promise<CompanyInfo> {
-    const index = await this.index();
+    const [index, toPublic] = await Promise.all([this.index(), this.site.publicLinks()]);
     const sources = ['wp-json index'];
 
     let organization: CompanyInfo['organization'];
@@ -91,12 +95,14 @@ export class CompanyInfoService {
       site: {
         name: decodeEntities(index.name),
         tagline: decodeEntities(index.description),
-        url: index.home,
+        url: toPublic(index.home),
         ...(index.site_icon_url ? { icon_url: index.site_icon_url } : {}),
         timezone: index.timezone_string || `UTC${formatOffset(index.gmt_offset)}`,
       },
-      ...(organization ? { organization } : {}),
-      ...(homePage ? { home_page: homePage } : {}),
+      ...(organization
+        ? { organization: { ...organization, ...(organization.url ? { url: toPublic(organization.url) } : {}) } }
+        : {}),
+      ...(homePage ? { home_page: { ...homePage, url: toPublic(homePage.url, 'page') } } : {}),
       sources,
       ...(organization?.email || organization?.telephone
         ? {}

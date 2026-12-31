@@ -4,7 +4,7 @@ import { WpApiError, type WpClient } from '../wp/client.js';
 import { decodeEntities } from '../wp/format.js';
 import { findPostByUrl } from '../wp/posts.js';
 import { findSeoIssues, toSeoMeta, type SeoIssue, type YoastHeadJson } from '../wp/seo.js';
-import type { SiteModel } from '../wp/site-model.js';
+import type { PublicLinks, SiteModel } from '../wp/site-model.js';
 import type { WpRendered } from '../wp/types.js';
 import { getInputs, READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
@@ -23,15 +23,16 @@ const SEO_FIELDS = 'id,type,link,title,yoast_head_json';
 const NO_YOAST_DATA =
   'No Yoast SEO data in the REST response. Check that Yoast SEO is active and that this post type is indexable in Yoast settings.';
 
-function seoForPost(post: WpSeoPost): Record<string, unknown> {
+function seoForPost(post: WpSeoPost, toPublic: PublicLinks): Record<string, unknown> {
   if (!post.yoast_head_json) {
     throw new Error(NO_YOAST_DATA);
   }
   const meta = toSeoMeta(post.yoast_head_json);
+  const url = toPublic(post.link, post.type);
   return {
-    post: { id: post.id, type: post.type, title: decodeEntities(post.title.rendered), url: post.link },
+    post: { id: post.id, type: post.type, title: decodeEntities(post.title.rendered), url },
     ...meta,
-    issues: findSeoIssues(meta, post.link),
+    issues: findSeoIssues(meta, post.link, url),
   };
 }
 
@@ -42,16 +43,18 @@ function seoForPost(post: WpSeoPost): Record<string, unknown> {
 async function seoForUrl(wp: WpClient, site: SiteModel, url: string): Promise<Record<string, unknown>> {
   const post = await findPostByUrl<WpSeoPost>(wp, site, url, SEO_FIELDS);
   if (post) {
-    return seoForPost(post);
+    return seoForPost(post, await site.publicLinks());
   }
 
+  // Yoast only knows the addresses WordPress uses.
+  const permalink = (await site.addresses()).toPermalink(new URL(url)).href;
   try {
-    const res = await wp.get<{ status?: number; json?: YoastHeadJson }>('yoast/v1/get_head', { url });
+    const res = await wp.get<{ status?: number; json?: YoastHeadJson }>('yoast/v1/get_head', { url: permalink });
     if (!res.data.json) {
       throw new Error(`Yoast returned no SEO data for ${url}.`);
     }
     const meta = toSeoMeta(res.data.json);
-    return { url, ...meta, issues: findSeoIssues(meta, url) };
+    return { url, ...meta, issues: findSeoIssues(meta, permalink, url) };
   } catch (error) {
     if (error instanceof WpApiError && error.status === 404) {
       throw new Error(
@@ -114,7 +117,7 @@ export function registerSeoTools(server: McpServer, wp: WpClient, site: SiteMode
         if (!post) {
           throw new Error(`No published ${post_type} found with slug "${slug}".`);
         }
-        return jsonResult(seoForPost(post));
+        return jsonResult(seoForPost(post, await site.publicLinks()));
       } catch (error) {
         return toolError(error);
       }
@@ -149,6 +152,7 @@ export function registerSeoTools(server: McpServer, wp: WpClient, site: SiteMode
     },
     async ({ post_type, severity, page }) => {
       try {
+        const toPublic = await site.publicLinks();
         const types = post_type ? [post_type] : (await site.postTypes()).map((type) => type.slug);
         const counts: Record<string, number> = {};
         // Each issue's explanation is listed once; items carry only the codes.
@@ -173,7 +177,8 @@ export function registerSeoTools(server: McpServer, wp: WpClient, site: SiteMode
               missingYoast += 1;
               continue;
             }
-            const issues = findSeoIssues(toSeoMeta(post.yoast_head_json), post.link).filter(
+            const url = toPublic(post.link, post.type);
+            const issues = findSeoIssues(toSeoMeta(post.yoast_head_json), post.link, url).filter(
               (issue) => severity === 'all' || issue.severity === 'error',
             );
             if (issues.length === 0) {
@@ -187,7 +192,7 @@ export function registerSeoTools(server: McpServer, wp: WpClient, site: SiteMode
               id: post.id,
               type: post.type,
               title: decodeEntities(post.title.rendered),
-              url: post.link,
+              url,
               issues: issues.map((issue) => issue.code),
             });
           }

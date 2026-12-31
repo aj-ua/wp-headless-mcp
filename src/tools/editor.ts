@@ -297,10 +297,13 @@ export function registerEditorTools(
 
         const route = await site.postTypeRoute(input.post_type);
         const saved = (await wp.post<SavedPost>(route, body)).data;
+        const toPublic = await site.publicLinks();
         return jsonResult(
           savedResult(siteUrl, saved, {
             ...newBody?.info,
-            ...(source ? { copied_from: { id: source.id, url: source.link } } : {}),
+            ...(source
+              ? { copied_from: { id: source.id, url: toPublic(source.link, source.type, source.status) } }
+              : {}),
             ...(revision
               ? {
                   from_revision: { id: revision.id, date: revision.date },
@@ -498,6 +501,7 @@ export function registerEditorTools(
           featured_media: post.featuredMedia,
           acf: post.acf,
         });
+        const toPublic = await site.publicLinks();
         const changes = [
           ...diffValues('', compared(original), compared(draft), max_chars),
           ...(await diffTerms(wp, site, original.terms, draft.terms)),
@@ -509,7 +513,7 @@ export function registerEditorTools(
             id: original.id,
             status: original.status,
             title: original.title,
-            url: original.link,
+            url: toPublic(original.link, original.type, original.status),
             edit_url: editUrl(siteUrl, original.id),
           },
           ...(hasShop && draft.type === 'product' ? { product_note: PRODUCT_NOTE } : {}),

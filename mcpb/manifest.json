@@ -26,6 +26,7 @@
       "args": ["${__dirname}/dist/index.js"],
       "env": {
         "WP_URL": "${user_config.wp_url}",
+        "FRONTEND_URL": "${user_config.frontend_url}",
         "MCP_PROFILE": "${user_config.profile}",
         "WP_USER": "${user_config.wp_user}",
         "WP_APP_PASSWORD": "${user_config.wp_app_password}",
@@ -41,6 +42,13 @@
       "title": "Site address",
       "description": "Address of the WordPress site, starting with https://",
       "required": true
+    },
+    "frontend_url": {
+      "type": "string",
+      "title": "Frontend address (optional)",
+      "description": "Only for headless sites: the address visitors use, when it differs from the WordPress address. Links in answers then point there.",
+      "default": "",
+      "required": false
     },
     "profile": {
       "type": "string",

@@ -136,11 +136,12 @@ async function loadLinkPosts(wp: WpClient, site: SiteModel, includeDrafts: boole
 
 /** Relative links are read as visitors would follow them: from the item, or for drafts from the home page. */
 function linksOf(post: LinkPost, addresses: SiteAddresses): FoundLink[] {
-  const base = post.status === 'publish' ? post.link : homeBase(addresses);
+  const base = post.status === 'publish' ? addresses.toPublic(post.link, post.type) : homeBase(addresses);
   return collectLinks({ html: post.content?.rendered ?? '', acf: post.acf }, base);
 }
 
-const homeBase = (addresses: SiteAddresses): string => `${addresses.home.href.replace(/\/+$/, '')}/`;
+const homeBase = (addresses: SiteAddresses): string =>
+  `${(addresses.frontend ?? addresses.home).href.replace(/\/+$/, '')}/`;
 
 /** IDs of the other items a post links to, in text or through ACF relationship fields. */
 function linkedIds(post: LinkPost, links: readonly FoundLink[], book: AddressBook): Set<number> {
@@ -329,7 +330,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
                   id: post.id,
                   type: post.type,
                   title: decodeEntities(post.title.rendered),
-                  url: post.link,
+                  url: addresses.toPublic(post.link, post.type),
                 })),
               }
             : {}),
@@ -380,7 +381,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           id: post.id,
           type: post.type,
           title: titleOf(post),
-          url: post.link,
+          url: addresses.toPublic(post.link, post.type),
           confidence: found.confidence,
           mention: found.mention,
           field: found.field,

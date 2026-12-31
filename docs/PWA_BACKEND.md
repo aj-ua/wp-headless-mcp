@@ -48,6 +48,8 @@ The endpoint is `POST /mcp`. `GET /health` returns `{"status":"ok"}` without a t
 | `MCP_HTTP_SESSION_IDLE_MINUTES` | `30`        | Idle sessions are closed after this                                                                                                    |
 | `MCP_HTTP_ALLOWED_ORIGINS`      | empty       | Comma-separated browser origins allowed to call the server (CORS). Leave empty for server-to-server use                                |
 
+If visitors use another domain than WordPress, also set `FRONTEND_URL` (and `FRONTEND_PATHS` if the paths differ), so the assistant links to your app. See the README.
+
 Always use `MCP_PROFILE=public` for a visitor-facing assistant. That profile never signs in to WordPress, so it can only read published content and has no editing tools.
 
 ### Security layers

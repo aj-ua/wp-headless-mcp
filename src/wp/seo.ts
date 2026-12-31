@@ -92,8 +92,8 @@ function sameUrl(a: string, b: string): boolean {
   return normalize(a) === normalize(b);
 }
 
-/** Checks a page's SEO metadata against common Yoast recommendations. */
-export function findSeoIssues(meta: SeoMeta, pageUrl: string | undefined): SeoIssue[] {
+/** Checks a page's SEO metadata against common Yoast recommendations. The canonical may name either address. */
+export function findSeoIssues(meta: SeoMeta, pageUrl: string | undefined, publicUrl = pageUrl): SeoIssue[] {
   const issues: SeoIssue[] = [];
 
   if (!meta.indexable) {
@@ -142,11 +142,12 @@ export function findSeoIssues(meta: SeoMeta, pageUrl: string | undefined): SeoIs
     });
   }
 
-  if (meta.canonical && pageUrl && !sameUrl(meta.canonical, pageUrl)) {
+  const own = [pageUrl, publicUrl].filter((url) => url !== undefined);
+  if (meta.canonical && own.length > 0 && !own.some((url) => sameUrl(meta.canonical!, url))) {
     issues.push({
       severity: 'warning',
       code: 'canonical_mismatch',
-      message: `Canonical URL (${meta.canonical}) differs from the page URL (${pageUrl}).`,
+      message: `Canonical URL (${meta.canonical}) differs from the page URL (${publicUrl ?? pageUrl}).`,
     });
   }
 

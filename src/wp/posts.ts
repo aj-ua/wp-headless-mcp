@@ -94,19 +94,22 @@ export async function findPostByUrl<T extends { readonly link: string }>(
 
   const wanted = addresses.key(url, false);
   const isHome = addresses.isHome(url, false);
-  const slug = url.pathname.split('/').filter(Boolean).pop();
-  if (!isHome && !slug) {
-    return undefined;
-  }
   // A static home page has a slug that its address doesn't show, so it's looked up among the pages.
   for (const type of isHome ? types.filter((item) => item.slug === 'page') : types) {
+    const slug = addresses.slugIn(url, type.slug);
+    if (!isHome && !slug) {
+      continue;
+    }
     const res = await wp.get<T[]>(`${type.rest_namespace}/${type.rest_base}`, {
       ...(isHome ? { per_page: 100 } : { slug: safeDecode(slug!) }),
       _fields: fields,
     });
     const match = res.data.find((post) => {
-      const link = new URL(post.link);
-      return isHome ? addresses.isHome(link) : addresses.key(link, false) === wanted;
+      if (isHome) {
+        return addresses.isHome(new URL(post.link));
+      }
+      const links = [post.link, addresses.toPublic(post.link, type.slug)];
+      return links.some((link) => addresses.key(new URL(link), false) === wanted);
     });
     if (match) {
       return match;
@@ -166,7 +169,11 @@ export class PostService {
     }
 
     const res = await this.wp.get<WpPost[]>(route, query);
-    const items = res.data.map((post) => toSummary(post, options.includeAcf));
+    const toPublic = await this.site.publicLinks();
+    const items = res.data.map((post) => ({
+      ...toSummary(post, options.includeAcf),
+      url: toPublic(post.link, post.type, post.status),
+    }));
     await this.addRelatedUrls(items);
 
     return {
@@ -218,7 +225,11 @@ export class PostService {
 
   public async get(options: GetPostOptions): Promise<Record<string, unknown>> {
     const post = await this.getRaw(options);
-    const detail = toDetail(post, options.maxChars, options.includeAcf);
+    const toPublic = await this.site.publicLinks();
+    const detail = {
+      ...toDetail(post, options.maxChars, options.includeAcf),
+      url: toPublic(post.link, post.type, post.status),
+    };
     await this.addRelatedUrls(detail);
     return detail;
   }
@@ -258,6 +269,7 @@ export class PostService {
       ids.add(ref.id);
     }
 
+    const toPublic = await this.site.publicLinks();
     const urls = new Map<string, string>();
     await Promise.all(
       [...idsByType].map(async ([type, ids]) => {
@@ -268,7 +280,7 @@ export class PostService {
             per_page: 100,
             _fields: 'id,link',
           });
-          res.data.forEach((post) => urls.set(`${type}:${post.id}`, post.link));
+          res.data.forEach((post) => urls.set(`${type}:${post.id}`, toPublic(post.link, type)));
         } catch {
           // The related type may not be in REST; leave those refs without a URL.
         }
