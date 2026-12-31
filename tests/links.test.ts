@@ -3,7 +3,7 @@ import { InMemoryTransport } from '@modelcontextprotocol/sdk/inMemory.js';
 import { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { afterEach, describe, expect, it, vi } from 'vitest';
 import { registerLinkTools } from '../src/tools/links.js';
-import type { QueryValue } from '../src/wp/client.js';
+import { WpApiError, type QueryValue } from '../src/wp/client.js';
 import { SiteAddresses } from '../src/wp/frontend.js';
 import { AddressBook, checkLink, checkLinks, collectLinks, isSafeToOpen, linkKey } from '../src/wp/links.js';
 import { SiteModel } from '../src/wp/site-model.js';
@@ -170,6 +170,7 @@ describe('checkLinks', () => {
 });
 
 interface Report {
+  readonly drafts_note?: string;
   readonly error?: string;
   readonly broken: { readonly url: string; readonly found_in: unknown[] }[];
   readonly unlinked: { readonly id: number }[];
@@ -209,7 +210,11 @@ describe('check_links', () => {
     acf: { info: '<a href="/p22/">Link</a><a href="/lost/">Lost</a>' },
   });
 
-  async function run(args: Record<string, unknown>, menus = false): Promise<Report> {
+  async function run(
+    args: Record<string, unknown>,
+    menus = false,
+    routes: Record<string, unknown> = {},
+  ): Promise<Report> {
     const { wp } = fakeWp({
       'wp/v2/posts': [],
       'wp/v2/pages': PAGES,
@@ -219,6 +224,7 @@ describe('check_links', () => {
         { id: 90, title: { rendered: 'P21' }, url: 'http://aj-ua.local/p21/', type: 'post_type', object_id: 21 },
         { id: 91, title: { rendered: 'Lost' }, url: '/lost/', type: 'custom', object_id: 91 },
       ],
+      ...routes,
     });
     const server = new McpServer({ name: 'test', version: '0' });
     registerLinkTools(server, wp, new SiteModel(wp), menus);
@@ -260,6 +266,31 @@ describe('check_links', () => {
       { id: 30, status: 'draft', field: 'acf.info' },
       { type: 'menu_item', title: 'Lost' },
     ]);
+  });
+
+  it('reads only published items of a type whose drafts the user may not list, and says so', async () => {
+    stubSite({});
+    const refuse = (query: Record<string, QueryValue>): unknown => {
+      if (String(query.status).includes('draft')) {
+        throw new WpApiError('Invalid parameter(s): status', 400, 'rest_invalid_param');
+      }
+      return PAGES;
+    };
+    const data = await run({ include_drafts: true }, false, { 'wp/v2/pages': refuse });
+    expect(data.drafts_note).toContain('drafts of: page.');
+    // Drafts of the other types are still checked.
+    expect(data.broken.map((item) => item.url)).toEqual(['http://aj-ua.local/gone/', 'http://aj-ua.local/lost/']);
+    expect(
+      await run({ post_type: 'project', include_drafts: true }, false, { 'wp/v2/pages': refuse }),
+    ).not.toHaveProperty('drafts_note');
+    expect(await run({}, false, { 'wp/v2/pages': refuse })).not.toHaveProperty('drafts_note');
+  });
+
+  it('still reports other errors', async () => {
+    const fail = (): never => {
+      throw new WpApiError('Database error', 500, 'db_error');
+    };
+    expect((await run({ include_drafts: true }, false, { 'wp/v2/pages': fail })).error).toContain('Database error');
   });
 
   it('limits the report to one post type, and rejects an unknown one', async () => {

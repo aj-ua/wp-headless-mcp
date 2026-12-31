@@ -1,6 +1,6 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { WpClient } from '../wp/client.js';
+import { WpApiError, type WpClient } from '../wp/client.js';
 import { decodeEntities } from '../wp/format.js';
 import {
   AddressBook,
@@ -95,21 +95,42 @@ async function loadItems<T>(
   return { items, total: items.length };
 }
 
-/** Reads every content type at once, with the fields needed to find links. */
-async function loadLinkPosts(
-  wp: WpClient,
-  site: SiteModel,
-  status: string,
-): Promise<{ slug: string; items: LinkPost[]; total: number }[]> {
+interface LoadedType {
+  readonly slug: string;
+  readonly items: LinkPost[];
+  readonly total: number;
+  /** True when drafts were wanted, but the signed-in user may not list them. */
+  readonly draftsRefused: boolean;
+}
+
+/** WordPress answers 400 for the whole request when the user may not list one of the statuses. */
+const isStatusRefused = (error: unknown): boolean =>
+  error instanceof WpApiError && error.code === 'rest_invalid_param' && /\bstatus\b/.test(error.message);
+
+/**
+ * Reads every content type at once, with the fields needed to find links. Types whose drafts the user may not
+ * list, such as WooCommerce products for an Editor, are read without them.
+ */
+async function loadLinkPosts(wp: WpClient, site: SiteModel, includeDrafts: boolean): Promise<LoadedType[]> {
   return Promise.all(
-    (await site.postTypes()).map(async (type) => ({
-      slug: type.slug,
-      ...(await loadItems<LinkPost>(wp, `${type.rest_namespace}/${type.rest_base}`, {
-        status,
-        acf_format: 'standard',
-        _fields: LINK_FIELDS,
-      })),
-    })),
+    (await site.postTypes()).map(async (type): Promise<LoadedType> => {
+      const load = (status: string): Promise<{ items: LinkPost[]; total: number }> =>
+        loadItems<LinkPost>(wp, `${type.rest_namespace}/${type.rest_base}`, {
+          status,
+          acf_format: 'standard',
+          _fields: LINK_FIELDS,
+        });
+      if (includeDrafts) {
+        try {
+          return { slug: type.slug, ...(await load('publish,draft,pending')), draftsRefused: false };
+        } catch (error) {
+          if (!isStatusRefused(error)) {
+            throw error;
+          }
+        }
+      }
+      return { slug: type.slug, ...(await load('publish')), draftsRefused: includeDrafts };
+    }),
   );
 }
 
@@ -169,7 +190,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         }
 
         // Every type is read even with post_type set: links between types decide what is known and unlinked.
-        const loaded = await loadLinkPosts(wp, site, include_drafts ? 'publish,draft,pending' : 'publish');
+        const loaded = await loadLinkPosts(wp, site, include_drafts);
         const posts = loaded.flatMap((type) => type.items);
         const published = posts.filter((post) => post.status === 'publish');
         const book = new AddressBook(addresses, published);
@@ -268,6 +289,9 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           (post) => (!only || post.type === only) && !linked.has(post.id) && !book.isHome(new URL(post.link)),
         );
         const truncated = loaded.filter((type) => type.total > type.items.length).map((type) => type.slug);
+        const withoutDrafts = loaded
+          .filter((type) => type.draftsRefused && (!only || type.slug === only))
+          .map((type) => type.slug);
         const unchecked = toCheck.size - results.size;
         const unverified = report('unverified');
 
@@ -287,6 +311,11 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
             : {}),
           ...(truncated.length > 0
             ? { scan_note: `Only the newest ${MAX_ITEMS_PER_TYPE} items were read for: ${truncated.join(', ')}.` }
+            : {}),
+          ...(withoutDrafts.length > 0
+            ? {
+                drafts_note: `Your WordPress user may not list drafts of: ${withoutDrafts.join(', ')}. Only published items were checked there.`,
+              }
             : {}),
           broken: report('broken'),
           redirects_to_home: report('redirects_to_home'),
@@ -337,7 +366,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         const route = await site.postTypeRoute(post_type);
         const [target, loaded] = await Promise.all([
           wp.get<LinkPost>(`${route}/${id}`, { acf_format: 'standard', _fields: LINK_FIELDS }).then((res) => res.data),
-          loadLinkPosts(wp, site, 'publish'),
+          loadLinkPosts(wp, site, false),
         ]);
         const published = loaded.flatMap((type) => type.items);
         const addresses = await site.addresses();
