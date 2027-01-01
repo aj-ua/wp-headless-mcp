@@ -1,5 +1,6 @@
 # Publishes a release to npm, the MCP Registry, and GitHub Releases (the Claude Desktop extension)
 # when a v* tag is pushed. npm and the Registry use short-lived GitHub OIDC logins, so no tokens are stored.
+# Type checks, lint, and tests run locally before the tag is pushed (see Releasing in README.md), not here.
 name: Release
 
 on:
@@ -16,7 +17,7 @@ concurrency:
 jobs:
   check:
     runs-on: ubuntu-latest
-    timeout-minutes: 15
+    timeout-minutes: 5
     steps:
       - uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
         with:
@@ -39,14 +40,6 @@ jobs:
           expect '.claude-plugin/plugin.json (server package)' "$(jq -r '.mcpServers.wordpress.args[1] | ltrimstr("wp-headless-mcp@")' .claude-plugin/plugin.json)"
           expect src/server.ts "$(sed -nE "s/^export const VERSION = '([^']+)';$/\1/p" src/server.ts)"
 
-      - uses: actions/setup-node@8fccf151e3ba8038c300f83b40c8fd1e94f9c5ce # v7.2.0
-        with:
-          node-version: 26
-          package-manager-cache: false
-
-      - run: npm ci
-      - run: npm run check
-
   npm:
     needs: check
     runs-on: ubuntu-latest
@@ -65,7 +58,7 @@ jobs:
           registry-url: https://registry.npmjs.org
           package-manager-cache: false
 
-      # The check job already ran prepublishOnly's checks, so scripts stay off where publishing is possible.
+      # prepublishOnly's checks run locally before the tag, so scripts stay off where publishing is possible.
       - run: npm ci --ignore-scripts
       - run: npm run build
       - run: npm publish --access public --ignore-scripts
