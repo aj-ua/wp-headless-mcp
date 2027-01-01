@@ -27,7 +27,7 @@ import { RevisionService } from './wp/revisions.js';
 import { SiteModel } from './wp/site-model.js';
 import { WooCatalog } from './wp/woo.js';
 
-export const VERSION = '1.1.3';
+export const VERSION = '1.1.4';
 
 const NO_FEATURES: SiteFeatures = detectFeatures([]);
 
