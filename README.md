@@ -352,7 +352,7 @@ Edit `.env` and set at least `WP_URL`. `npm start`, `npm run dev`, and `npm run 
 | `npm run inspect`                        | Open the MCP Inspector against the source                                                      |
 | `npm test`                               | Unit tests (vitest), no network needed                                                         |
 | `npm run lint` / `npm run format`        | ESLint and Prettier                                                                            |
-| `npm run check`                          | Everything CI should run: type checks, lint, formatting, and tests                             |
+| `npm run check`                          | Type checks, lint, formatting, and tests. Run it locally before a release                      |
 | `npm run example:client -- "<question>"` | Ask Claude a question through the server ([docs/PWA_BACKEND.md](docs/PWA_BACKEND.md))          |
 
 The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type checks use TypeScript 7 (installed as `typescript7`). TypeScript 6.0 is also installed, only for ESLint and the type-generator test, because `typescript-eslint` and TypeScript's JavaScript API don't support TypeScript 7 yet.
@@ -364,9 +364,10 @@ The tests use recorded aj-ua responses in `tests/fixtures/`. Build and type chec
 
 1. On a branch from `develop`, set the new version with `npm version <version> --no-git-tag-version`, then in `server.json` (both `version` fields), `.claude-plugin/plugin.json` (`version` and the package version in `args`), and `src/server.ts`.
 2. Merge it into `develop`, then open a PR from `develop` into `main` and merge it.
-3. Tag the merge commit on `main` as `v<version>` and push the tag.
+3. On the merge commit on `main`, run `npm ci`, `npm run check`, and `npm run test:mcpb`. GitHub doesn't run them, so don't tag if one fails.
+4. Tag that commit as `v<version>` and push the tag.
 
-The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, runs `npm run check`, publishes to npm and the MCP Registry, and creates a GitHub Release with the Claude Desktop extension. If one job fails, re-run only the failed jobs, because a published version can't be published again.
+The tag starts [`release.yml`](.github/workflows/release.yml), which checks the versions, publishes to npm and the MCP Registry, and creates a GitHub Release with the Claude Desktop extension. If one job fails, re-run only the failed jobs, because a published version can't be published again.
 
 </details>
 
