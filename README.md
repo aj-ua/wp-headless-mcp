@@ -122,6 +122,7 @@ The `editor` and `dev` profiles need one. In wp-admin, go to Users → Profile �
 - "What post types and ACF fields does this site have?"
 - "Generate TypeScript types for the project post type, including its ACF fields."
 - "Does this site meet the requirements for headless use?"
+- "Is the frontend showing the latest content from WordPress?"
 
 **Website visitors**, through an assistant in your own app
 
@@ -173,24 +174,25 @@ WordPress's own user roles still apply: the AI can only do what the signed-in us
 <details>
 <summary><strong>Editing and audits: <code>editor</code></strong></summary>
 
-| Tool                | What it does                                                                   |
-| ------------------- | ------------------------------------------------------------------------------ |
-| `create_draft`      | New draft, optionally copied from an existing item (`copy_from`)               |
-| `update_post`       | Change a draft or pending item; can submit it for review                       |
-| `get_stored_html`   | The body, excerpt, or an ACF text field as stored, with HTML and block markers |
-| `edit_draft_text`   | Replace exact text in a draft and leave the rest untouched                     |
-| `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups    |
-| `list_drafts`       | Drafts and pending items with edit links                                       |
-| `compare_draft`     | What a draft changes compared with its original, including ACF fields          |
-| `list_revisions`    | Who saved an item and when, and whether its title, body, or excerpt changed    |
-| `compare_revision`  | Text changes between a revision and the current item or another revision       |
-| `find_media`        | Search the media library for files to reuse, or images without alt text        |
-| `upload_media`      | Add an image or PDF from a public URL, with alt text                           |
-| `update_media`      | Set alt text, caption, or title on an existing file; live immediately          |
-| `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content            |
-| `check_links`       | Broken, redirected, and missing internal links, and items nothing links to     |
-| `suggest_links`     | Items that mention each other without a link, in both directions               |
-| `get_menu`          | Navigation menus as a tree (Administrators only)                               |
+| Tool                | What it does                                                                                                                         |
+| ------------------- | ------------------------------------------------------------------------------------------------------------------------------------ |
+| `create_draft`      | New draft, optionally copied from an existing item (`copy_from`)                                                                     |
+| `update_post`       | Change a draft or pending item; can submit it for review                                                                             |
+| `get_stored_html`   | The body, excerpt, or an ACF text field as stored, with HTML and block markers                                                       |
+| `edit_draft_text`   | Replace exact text in a draft and leave the rest untouched                                                                           |
+| `update_acf_fields` | Set ACF values on a draft or pending item, checked against its field groups                                                          |
+| `list_drafts`       | Drafts and pending items with edit links                                                                                             |
+| `compare_draft`     | What a draft changes compared with its original, including ACF fields                                                                |
+| `list_revisions`    | Who saved an item and when, and whether its title, body, or excerpt changed                                                          |
+| `compare_revision`  | Text changes between a revision and the current item or another revision                                                             |
+| `find_media`        | Search the media library for files to reuse, or images without alt text                                                              |
+| `upload_media`      | Add an image or PDF from a public URL, with alt text                                                                                 |
+| `update_media`      | Set alt text, caption, or title on an existing file; live immediately                                                                |
+| `content_audit`     | Missing images, alt text, descriptions, excerpts, and stale content                                                                  |
+| `check_links`       | Broken, redirected, and missing internal links, and items nothing links to                                                           |
+| `suggest_links`     | Items that mention each other without a link, in both directions                                                                     |
+| `check_frontend`    | Headless sites: frontend pages that are missing or outdated, canonical and noindex problems, and links to WordPress (editor and dev) |
+| `get_menu`          | Navigation menus as a tree (Administrators only)                                                                                     |
 
 </details>
 
@@ -252,12 +254,30 @@ All settings are environment variables. In the Claude Desktop extension, the for
 | Variable          | Default  | Purpose                                                                                                                     |
 | ----------------- | -------- | --------------------------------------------------------------------------------------------------------------------------- |
 | `WP_URL`          | required | Site base URL, for example `https://example.com`                                                                            |
+| `FRONTEND_URL`    | —        | Headless sites: address of the frontend that visitors use, when it differs from `WP_URL`                                    |
+| `FRONTEND_PATHS`  | —        | Frontend paths that differ from WordPress, as JSON such as `{"project":"/work/{slug}"}`                                     |
 | `WP_USER`         | —        | Application Password user (editor and dev profiles)                                                                         |
 | `WP_APP_PASSWORD` | —        | Application Password                                                                                                        |
 | `MCP_PROFILE`     | `public` | `public`, `editor`, or `dev`                                                                                                |
 | `WP_CACHE_TTL`    | `60`     | Seconds to cache GET requests; `0` turns caching off                                                                        |
 | `ACF_JSON_PATH`   | —        | Path to the theme's `acf-json` folder, for ACF labels, schemas, and TypeScript types                                        |
 | `MCP_CPTS`        | `auto`   | Custom post type tools: `auto`, `none`, or JSON such as `[{"postType":"project","singular":"project","plural":"projects"}]` |
+
+### Headless sites with a separate frontend
+
+Set `FRONTEND_URL` to the address visitors use, and every published item's `url` points there instead of to WordPress. `get_post` and `get_seo_meta` accept frontend addresses too. Drafts, edit and preview links, media files, and links inside body text keep the WordPress address. Your WordPress login is never sent to the frontend.
+
+If the frontend uses other paths than WordPress, set them in `FRONTEND_PATHS` by post type or taxonomy:
+
+```json
+{ "project": "/work/{slug}", "product": null, "*": "/{path}" }
+```
+
+- `{slug}` is the last part of the WordPress path, and `{path}` is the whole path without slashes at the ends.
+- `null` keeps the WordPress address, for example for a shop that stays there.
+- `"*"` covers all other types. `"/{path}"` also removes the trailing slash, for frontends that don't use one.
+
+In the `editor` and `dev` profiles, `check_frontend` opens frontend pages as a visitor and compares them with WordPress. It works on the HTML the frontend sends, so pages built in the browser are reported as `unverified`.
 
 <details>
 <summary><strong>HTTP mode settings</strong></summary>

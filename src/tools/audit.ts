@@ -113,6 +113,7 @@ export function registerAuditTools(server: McpServer, wp: WpClient, site: SiteMo
     async ({ post_type, stale_months, include_drafts, page }) => {
       try {
         const types = post_type ? [post_type] : (await site.postTypes()).map((type) => type.slug);
+        const toPublic = await site.publicLinks();
         const staleBefore = new Date();
         staleBefore.setMonth(staleBefore.getMonth() - stale_months);
 
@@ -174,7 +175,7 @@ export function registerAuditTools(server: McpServer, wp: WpClient, site: SiteMo
               type: post.type,
               ...(post.status !== 'publish' ? { status: post.status } : {}),
               title: decodeEntities(post.title.rendered),
-              url: post.link,
+              url: toPublic(post.link, post.type, post.status),
               issues,
               ...(Object.keys(details).length > 0 ? { details } : {}),
             });

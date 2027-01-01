@@ -51,12 +51,16 @@ Restart the client after changing its configuration.
 | Variable          | Default  | Purpose                                                                                   |
 | ----------------- | -------- | ----------------------------------------------------------------------------------------- |
 | `WP_URL`          | required | Site base URL, without a trailing slash                                                   |
+| `FRONTEND_URL`    | —        | Headless sites: address of the frontend that visitors use, when it differs from `WP_URL`  |
+| `FRONTEND_PATHS`  | —        | Frontend paths that differ from WordPress, as JSON such as `{"project":"/work/{slug}"}`   |
 | `MCP_PROFILE`     | `public` | `public`, `editor`, or `dev`                                                              |
 | `WP_USER`         | —        | WordPress user for the Application Password (editor and dev profiles)                     |
 | `WP_APP_PASSWORD` | —        | WordPress Application Password (editor and dev profiles)                                  |
 | `WP_CACHE_TTL`    | `60`     | Seconds to cache GET requests; `0` turns caching off                                      |
 | `ACF_JSON_PATH`   | —        | Path to the theme's `acf-json` folder, for ACF labels, schemas, and TypeScript types      |
 | `MCP_CPTS`        | `auto`   | Custom post type tools: `auto`, `none`, or a JSON array of `{postType, singular, plural}` |
+
+In `FRONTEND_PATHS`, `{slug}` is the last part of the WordPress path, `{path}` is all of it, `null` keeps the WordPress address, and `"*"` covers every other type.
 
 The server also has an HTTP mode for PWA backends. See the project README.
 

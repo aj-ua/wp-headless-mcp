@@ -9,6 +9,7 @@ import { registerContentTools } from './tools/content.js';
 import { registerCptTools, resolveCpts, withoutPostType, type ResolvedCpt } from './tools/cpt.js';
 import { registerDevTools } from './tools/dev.js';
 import { registerEditorTools } from './tools/editor.js';
+import { registerFrontendTools } from './tools/frontend.js';
 import { registerLinkTools } from './tools/links.js';
 import { registerRevisionTools } from './tools/revisions.js';
 import { registerSeoTools } from './tools/seo.js';
@@ -26,7 +27,7 @@ import { RevisionService } from './wp/revisions.js';
 import { SiteModel } from './wp/site-model.js';
 import { WooCatalog } from './wp/woo.js';
 
-export const VERSION = '1.1.3';
+export const VERSION = '1.1.4';
 
 const NO_FEATURES: SiteFeatures = detectFeatures([]);
 
@@ -35,6 +36,7 @@ function buildInstructions(
   cpts: ResolvedCpt[],
   features: SiteFeatures,
   user: CurrentUser | undefined,
+  hasFrontend: boolean,
 ): string {
   const cptHint =
     cpts.length > 0
@@ -68,8 +70,19 @@ function buildInstructions(
       ? `Tools for reading published content from the WordPress site at ${config.wpUrl}. `
       : `Tools for the WordPress site at ${config.wpUrl} (profile: ${config.profile}). `;
 
+  const frontendHint = config.frontendUrl
+    ? `Visitors use the site at ${config.frontendUrl}, and "url" in results points there. Links inside texts can still ` +
+      'show the WordPress address, so cite "url" instead. '
+    : '';
+
+  const frontendCheckHint =
+    hasFrontend && config.profile !== 'public'
+      ? 'check_frontend compares frontend pages with WordPress: missing or outdated pages, canonical, and noindex. '
+      : '';
+
   return (
     intro +
+    frontendHint +
     'Start with list_post_types to see what the site contains, and get_company_info for who runs it. ' +
     cptHint +
     'Use search_content to find items by keyword, list_posts to browse any post type, ' +
@@ -79,6 +92,7 @@ function buildInstructions(
     shopHint +
     editorHint +
     devHint +
+    frontendCheckHint +
     'Cite the item URL when answering questions about site content.'
   );
 }
@@ -98,13 +112,13 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     config.profile === 'public' ? { ...config, wpUser: undefined, wpAppPassword: undefined } : config;
 
   const wp = new WpClient(clientConfig);
-  const site = new SiteModel(wp);
+  const site = new SiteModel(wp, { url: config.frontendUrl, paths: config.frontendPaths });
   const posts = new PostService(wp, site);
   const revisions = new RevisionService(wp, site);
   const acfSchema = new AcfSchema(wp, site, config.acfJsonPath);
-  const company = new CompanyInfoService(wp);
+  const company = new CompanyInfoService(wp, site);
   const acfSearch = new AcfSearch(wp, site);
-  const catalog = new WooCatalog(wp);
+  const catalog = new WooCatalog(wp, site);
 
   // Fails fast on a wrong password or missing capabilities for editor and dev.
   const user = await verifyUser(wp, config.profile);
@@ -133,7 +147,14 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     cpts = withoutPostType(cpts, PRODUCT_POST_TYPE);
   }
 
-  const instructions = buildInstructions(config, cpts, features, user);
+  let hasFrontend = config.frontendUrl !== undefined;
+  try {
+    hasFrontend = (await site.addresses()).frontend !== undefined;
+  } catch (error) {
+    console.error(`Could not look for a separate frontend: ${(error as Error).message}`);
+  }
+
+  const instructions = buildInstructions(config, cpts, features, user, hasFrontend);
   const canManageMenus = can(user, 'edit_theme_options');
 
   return () => {
@@ -142,7 +163,7 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     // Read tools: every profile.
     registerContentTools(server, wp, site, posts, acfSearch, features.woocommerce);
     registerCptTools(server, posts, cpts);
-    registerAcfTools(server, posts, acfSchema);
+    registerAcfTools(server, site, posts, acfSchema);
     registerSiteTools(server, company);
     if (features.yoast) {
       registerSeoTools(server, wp, site);
@@ -167,6 +188,10 @@ export async function createServerFactory(config: Config): Promise<ServerFactory
     // Developer tools: dev profile only. Read-only.
     if (config.profile === 'dev') {
       registerDevTools(server, wp, site, acfSchema, features);
+    }
+
+    if (hasFrontend && config.profile !== 'public') {
+      registerFrontendTools(server, wp, site);
     }
 
     registerPrompts(server, {

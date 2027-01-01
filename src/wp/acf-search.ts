@@ -82,6 +82,7 @@ export class AcfSearch {
     }
 
     const types = (await this.site.postTypes()).filter((type) => !postType || type.slug === postType);
+    const toPublic = await this.site.publicLinks();
     const scanned: Record<string, number> = {};
     const scored: { hit: AcfSearchHit; score: number }[] = [];
     let truncated = false;
@@ -123,7 +124,7 @@ export class AcfSearch {
             id: post.id,
             post_type: post.type,
             title: decodeEntities(post.title.rendered),
-            url: post.link,
+            url: toPublic(post.link, post.type),
             field: best.path,
             snippet: snippetAround(best.text, firstTerm),
           },

@@ -46,6 +46,23 @@ describe('loadConfig', () => {
     expect(() => loadConfig({ WP_URL: '${user_config.wp_url}' })).toThrow(/WP_URL is required/);
   });
 
+  it('reads the frontend address and its paths', () => {
+    const base = { WP_URL: 'http://aj-ua.local' };
+    expect(loadConfig(base)).toMatchObject({ frontendUrl: undefined, frontendPaths: {} });
+    expect(loadConfig({ ...base, FRONTEND_URL: 'http://localhost:4321/' }).frontendUrl).toBe('http://localhost:4321');
+    expect(loadConfig({ ...base, FRONTEND_URL: 'http://aj-ua.local/' }).frontendUrl).toBeUndefined();
+    expect(() => loadConfig({ ...base, FRONTEND_URL: 'my site' })).toThrow(/FRONTEND_URL "my site"/);
+    const paths = { project: '/work/{slug}', product: null, '*': '/{path}' };
+    expect(loadConfig({ ...base, FRONTEND_PATHS: JSON.stringify(paths) }).frontendPaths).toEqual(paths);
+    expect(() => loadConfig({ ...base, FRONTEND_PATHS: '["/work"]' })).toThrow(/must be a JSON object/);
+    expect(() => loadConfig({ ...base, FRONTEND_PATHS: '{nope' })).toThrow(/must be a JSON object/);
+    for (const wrong of ['work/{slug}', '/work', '/{id}', '/{slug}/{path}', 5]) {
+      expect(() => loadConfig({ ...base, FRONTEND_PATHS: JSON.stringify({ project: wrong }) })).toThrow(
+        /"project" must/,
+      );
+    }
+  });
+
   it('parses MCP_CPTS as auto, none, or a validated JSON list', () => {
     const base = { WP_URL: 'http://aj-ua.local' };
     expect(loadConfig({ ...base, MCP_CPTS: 'none' }).cpts).toBe('none');

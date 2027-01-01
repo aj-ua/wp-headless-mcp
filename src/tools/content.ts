@@ -54,10 +54,11 @@ export function registerContentTools(
           per_page,
           page,
         });
+        const toPublic = await site.publicLinks();
         const results = res.data.map((item) => ({
           id: item.id,
           title: decodeEntities(item.title),
-          url: item.url,
+          url: toPublic(item.url, item.subtype),
           post_type: item.subtype,
         }));
 
@@ -242,6 +243,7 @@ export function registerContentTools(
           _fields: 'id,name,slug,description,count,parent,link,taxonomy',
         });
 
+        const toPublic = await site.publicLinks();
         return jsonResult({
           taxonomy,
           total: res.total ?? res.data.length,
@@ -254,7 +256,7 @@ export function registerContentTools(
             count: term.count,
             ...(term.parent ? { parent_id: term.parent } : {}),
             ...(term.description ? { description: htmlToText(term.description) } : {}),
-            url: term.link,
+            url: toPublic(term.link, term.taxonomy),
           })),
         });
       } catch (error) {

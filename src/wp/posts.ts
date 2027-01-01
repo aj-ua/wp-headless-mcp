@@ -1,5 +1,4 @@
 import { WpApiError, type WpClient } from './client.js';
-import { isSameSite, linkKey } from './links.js';
 import { collectRelatedRefs, toDetail, toSummary, type PostSummary } from './shape.js';
 import type { SiteModel } from './site-model.js';
 import type { WpPost, WpTerm } from './types.js';
@@ -76,10 +75,9 @@ export async function findPostByUrl<T extends { readonly link: string }>(
   fields: string,
 ): Promise<T | undefined> {
   const url = new URL(address);
-  const siteUrl = new URL(wp.siteUrl);
-  const types = await site.postTypes();
+  const [addresses, types] = await Promise.all([site.addresses(), site.postTypes()]);
 
-  const id = isSameSite(url, siteUrl) ? idInUrl(url) : undefined;
+  const id = addresses.isOwn(url) ? idInUrl(url) : undefined;
   if (id !== undefined) {
     for (const type of types) {
       try {
@@ -94,19 +92,25 @@ export async function findPostByUrl<T extends { readonly link: string }>(
     return undefined;
   }
 
-  const wanted = linkKey(url, false);
-  const isHome = wanted === linkKey(siteUrl);
-  const slug = url.pathname.split('/').filter(Boolean).pop();
-  if (!isHome && !slug) {
-    return undefined;
-  }
+  const wanted = addresses.key(url, false);
+  const isHome = addresses.isHome(url, false);
   // A static home page has a slug that its address doesn't show, so it's looked up among the pages.
   for (const type of isHome ? types.filter((item) => item.slug === 'page') : types) {
+    const slug = addresses.slugIn(url, type.slug);
+    if (!isHome && !slug) {
+      continue;
+    }
     const res = await wp.get<T[]>(`${type.rest_namespace}/${type.rest_base}`, {
       ...(isHome ? { per_page: 100 } : { slug: safeDecode(slug!) }),
       _fields: fields,
     });
-    const match = res.data.find((post) => linkKey(new URL(post.link), false) === wanted);
+    const match = res.data.find((post) => {
+      if (isHome) {
+        return addresses.isHome(new URL(post.link));
+      }
+      const links = [post.link, addresses.toPublic(post.link, type.slug)];
+      return links.some((link) => addresses.key(new URL(link), false) === wanted);
+    });
     if (match) {
       return match;
     }
@@ -165,7 +169,11 @@ export class PostService {
     }
 
     const res = await this.wp.get<WpPost[]>(route, query);
-    const items = res.data.map((post) => toSummary(post, options.includeAcf));
+    const toPublic = await this.site.publicLinks();
+    const items = res.data.map((post) => ({
+      ...toSummary(post, options.includeAcf),
+      url: toPublic(post.link, post.type, post.status),
+    }));
     await this.addRelatedUrls(items);
 
     return {
@@ -217,7 +225,11 @@ export class PostService {
 
   public async get(options: GetPostOptions): Promise<Record<string, unknown>> {
     const post = await this.getRaw(options);
-    const detail = toDetail(post, options.maxChars, options.includeAcf);
+    const toPublic = await this.site.publicLinks();
+    const detail = {
+      ...toDetail(post, options.maxChars, options.includeAcf),
+      url: toPublic(post.link, post.type, post.status),
+    };
     await this.addRelatedUrls(detail);
     return detail;
   }
@@ -257,6 +269,7 @@ export class PostService {
       ids.add(ref.id);
     }
 
+    const toPublic = await this.site.publicLinks();
     const urls = new Map<string, string>();
     await Promise.all(
       [...idsByType].map(async ([type, ids]) => {
@@ -267,7 +280,7 @@ export class PostService {
             per_page: 100,
             _fields: 'id,link',
           });
-          res.data.forEach((post) => urls.set(`${type}:${post.id}`, post.link));
+          res.data.forEach((post) => urls.set(`${type}:${post.id}`, toPublic(post.link, type)));
         } catch {
           // The related type may not be in REST; leave those refs without a URL.
         }

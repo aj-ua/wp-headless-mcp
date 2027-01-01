@@ -1,13 +1,12 @@
 import type { McpServer } from '@modelcontextprotocol/sdk/server/mcp.js';
 import { z } from 'zod';
-import type { WpClient } from '../wp/client.js';
+import { WpApiError, type WpClient } from '../wp/client.js';
 import { decodeEntities } from '../wp/format.js';
 import {
   AddressBook,
   checkLinks,
   collectLinks,
   isSafeToOpen,
-  isSameSite,
   linkKey,
   resolveHref,
   type FoundLink,
@@ -21,6 +20,7 @@ import {
   type LinkableText,
   type Mention,
 } from '../wp/link-suggestions.js';
+import type { SiteAddresses } from '../wp/frontend.js';
 import type { SiteModel } from '../wp/site-model.js';
 import { READ_ONLY } from './inputs.js';
 import { jsonResult, toolError } from './result.js';
@@ -35,6 +35,9 @@ const TIME_BUDGET_MS = 40_000;
 
 const UNLINKED_NOTE =
   'A hint, not an error: links from theme templates, archives, and shop pages are not visible to this check.';
+
+const PRIVATE_FRONTEND_NOTE =
+  "WordPress's Site Address is on a private network, so links to it were not opened. Check Settings > General in wp-admin.";
 
 interface LinkPost {
   readonly id: number;
@@ -92,28 +95,53 @@ async function loadItems<T>(
   return { items, total: items.length };
 }
 
-/** Reads every content type at once, with the fields needed to find links. */
-async function loadLinkPosts(
-  wp: WpClient,
-  site: SiteModel,
-  status: string,
-): Promise<{ slug: string; items: LinkPost[]; total: number }[]> {
+interface LoadedType {
+  readonly slug: string;
+  readonly items: LinkPost[];
+  readonly total: number;
+  /** True when drafts were wanted, but the signed-in user may not list them. */
+  readonly draftsRefused: boolean;
+}
+
+/** WordPress answers 400 for the whole request when the user may not list one of the statuses. */
+const isStatusRefused = (error: unknown): boolean =>
+  error instanceof WpApiError && error.code === 'rest_invalid_param' && /\bstatus\b/.test(error.message);
+
+/**
+ * Reads every content type at once, with the fields needed to find links. Types whose drafts the user may not
+ * list, such as WooCommerce products for an Editor, are read without them.
+ */
+async function loadLinkPosts(wp: WpClient, site: SiteModel, includeDrafts: boolean): Promise<LoadedType[]> {
   return Promise.all(
-    (await site.postTypes()).map(async (type) => ({
-      slug: type.slug,
-      ...(await loadItems<LinkPost>(wp, `${type.rest_namespace}/${type.rest_base}`, {
-        status,
-        acf_format: 'standard',
-        _fields: LINK_FIELDS,
-      })),
-    })),
+    (await site.postTypes()).map(async (type): Promise<LoadedType> => {
+      const load = (status: string): Promise<{ items: LinkPost[]; total: number }> =>
+        loadItems<LinkPost>(wp, `${type.rest_namespace}/${type.rest_base}`, {
+          status,
+          acf_format: 'standard',
+          _fields: LINK_FIELDS,
+        });
+      if (includeDrafts) {
+        try {
+          return { slug: type.slug, ...(await load('publish,draft,pending')), draftsRefused: false };
+        } catch (error) {
+          if (!isStatusRefused(error)) {
+            throw error;
+          }
+        }
+      }
+      return { slug: type.slug, ...(await load('publish')), draftsRefused: includeDrafts };
+    }),
   );
 }
 
-function linksOf(post: LinkPost, siteUrl: string): FoundLink[] {
-  const base = post.status === 'publish' ? post.link : `${siteUrl}/`;
+/** Relative links are read as visitors would follow them: from the item, or for drafts from the home page. */
+function linksOf(post: LinkPost, addresses: SiteAddresses): FoundLink[] {
+  const base = post.status === 'publish' ? addresses.toPublic(post.link, post.type) : homeBase(addresses);
   return collectLinks({ html: post.content?.rendered ?? '', acf: post.acf }, base);
 }
+
+const homeBase = (addresses: SiteAddresses): string =>
+  `${(addresses.frontend ?? addresses.home).href.replace(/\/+$/, '')}/`;
 
 /** IDs of the other items a post links to, in text or through ACF relationship fields. */
 function linkedIds(post: LinkPost, links: readonly FoundLink[], book: AddressBook): Set<number> {
@@ -154,7 +182,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
     async ({ post_type, include_drafts, include_unlinked, max_checks }) => {
       const deadline = Date.now() + TIME_BUDGET_MS;
       try {
-        const siteUrl = new URL(wp.siteUrl);
+        const addresses = await site.addresses();
         const types = await site.postTypes();
         const only = post_type && types.find((type) => type.slug === post_type || type.rest_base === post_type)?.slug;
         if (post_type && !only) {
@@ -163,17 +191,17 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         }
 
         // Every type is read even with post_type set: links between types decide what is known and unlinked.
-        const loaded = await loadLinkPosts(wp, site, include_drafts ? 'publish,draft,pending' : 'publish');
+        const loaded = await loadLinkPosts(wp, site, include_drafts);
         const posts = loaded.flatMap((type) => type.items);
         const published = posts.filter((post) => post.status === 'publish');
-        const book = new AddressBook(siteUrl, published);
+        const book = new AddressBook(addresses, published);
         /** IDs of items that another published item or a menu links to. */
         const linked = new Set<number>();
         const uses: LinkUse[] = [];
 
         for (const post of posts) {
           const isPublished = post.status === 'publish';
-          const links = linksOf(post, wp.siteUrl);
+          const links = linksOf(post, addresses);
           if (isPublished) {
             linkedIds(post, links, book).forEach((id) => linked.add(id));
           }
@@ -201,7 +229,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
             _fields: 'id,title,url,type,object_id',
           });
           for (const item of menuItems.items) {
-            const url = resolveHref(item.url, `${wp.siteUrl}/`);
+            const url = resolveHref(item.url, homeBase(addresses));
             const id = item.type === 'post_type' ? item.object_id : url && book.find(url);
             if (id !== undefined) {
               linked.add(id);
@@ -219,15 +247,18 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           }
         }
 
-        const skipped = { external: 0, not_safe_to_open: 0 };
+        const requestable = await addresses.forRequests();
+        const skipped = { external: 0, not_safe_to_open: 0, private_frontend: 0 };
         const toCheck = new Map<string, URL>();
         const sources = new Map<string, LinkSource[]>();
         for (const { url, source } of uses) {
-          if (book.isHome(url) || book.find(url) !== undefined) {
+          if (book.isKnown(url)) {
             continue;
           }
-          if (!isSameSite(url, siteUrl)) {
+          if (!addresses.isOwn(url)) {
             skipped.external += 1;
+          } else if (!requestable.isOwn(url)) {
+            skipped.private_frontend += 1;
           } else if (!isSafeToOpen(url)) {
             skipped.not_safe_to_open += 1;
           } else {
@@ -237,7 +268,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           }
         }
 
-        const results = await checkLinks(new Map([...toCheck].slice(0, max_checks)), siteUrl, deadline);
+        const results = await checkLinks(new Map([...toCheck].slice(0, max_checks)), requestable, deadline);
         const report = (kind: LinkStatus['kind']): Record<string, unknown>[] =>
           [...results].flatMap(([key, status]) => {
             if (status.kind !== kind) {
@@ -259,6 +290,9 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           (post) => (!only || post.type === only) && !linked.has(post.id) && !book.isHome(new URL(post.link)),
         );
         const truncated = loaded.filter((type) => type.total > type.items.length).map((type) => type.slug);
+        const withoutDrafts = loaded
+          .filter((type) => type.draftsRefused && (!only || type.slug === only))
+          .map((type) => type.slug);
         const unchecked = toCheck.size - results.size;
         const unverified = report('unverified');
 
@@ -267,12 +301,22 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           menus_checked: canReadMenus && !only,
           links_found: uses.length,
           addresses_requested: results.size,
-          skipped,
+          skipped: {
+            external: skipped.external,
+            not_safe_to_open: skipped.not_safe_to_open,
+            ...(skipped.private_frontend > 0 ? { private_frontend: skipped.private_frontend } : {}),
+          },
+          ...(skipped.private_frontend > 0 ? { skipped_note: PRIVATE_FRONTEND_NOTE } : {}),
           ...(unchecked > 0
             ? { not_checked: unchecked, not_checked_note: 'Raise max_checks or set post_type to check the rest.' }
             : {}),
           ...(truncated.length > 0
             ? { scan_note: `Only the newest ${MAX_ITEMS_PER_TYPE} items were read for: ${truncated.join(', ')}.` }
+            : {}),
+          ...(withoutDrafts.length > 0
+            ? {
+                drafts_note: `Your WordPress user may not list drafts of: ${withoutDrafts.join(', ')}. Only published items were checked there.`,
+              }
             : {}),
           broken: report('broken'),
           redirects_to_home: report('redirects_to_home'),
@@ -286,7 +330,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
                   id: post.id,
                   type: post.type,
                   title: decodeEntities(post.title.rendered),
-                  url: post.link,
+                  url: addresses.toPublic(post.link, post.type),
                 })),
               }
             : {}),
@@ -323,10 +367,11 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         const route = await site.postTypeRoute(post_type);
         const [target, loaded] = await Promise.all([
           wp.get<LinkPost>(`${route}/${id}`, { acf_format: 'standard', _fields: LINK_FIELDS }).then((res) => res.data),
-          loadLinkPosts(wp, site, 'publish'),
+          loadLinkPosts(wp, site, false),
         ]);
         const published = loaded.flatMap((type) => type.items);
-        const book = new AddressBook(new URL(wp.siteUrl), published);
+        const addresses = await site.addresses();
+        const book = new AddressBook(addresses, published);
         const others = published.filter((post) => post.id !== id);
         const titles = others.map(titleOf);
         const textsOf = (post: LinkPost): LinkableText[] =>
@@ -336,7 +381,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
           id: post.id,
           type: post.type,
           title: titleOf(post),
-          url: post.link,
+          url: addresses.toPublic(post.link, post.type),
           confidence: found.confidence,
           mention: found.mention,
           field: found.field,
@@ -358,7 +403,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
             ...(book.isHome(new URL(target.link)) ? [] : [{ text: titleOf(target), given: false }]),
           ];
           for (const post of others) {
-            if (linkedIds(post, linksOf(post, wp.siteUrl), book).has(id)) {
+            if (linkedIds(post, linksOf(post, addresses), book).has(id)) {
               continue;
             }
             const found = findMention(maskPhrases(textsOf(post), longer), wanted);
@@ -369,7 +414,7 @@ export function registerLinkTools(server: McpServer, wp: WpClient, site: SiteMod
         }
 
         const outgoing: Record<string, unknown>[] = [];
-        const linked = linkedIds(target, linksOf(target, wp.siteUrl), book);
+        const linked = linkedIds(target, linksOf(target, addresses), book);
         const targetTexts = textsOf(target);
         for (const post of others) {
           if (linked.has(post.id) || book.isHome(new URL(post.link))) {

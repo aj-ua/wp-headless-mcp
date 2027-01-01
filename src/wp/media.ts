@@ -74,15 +74,20 @@ export function isPrivateAddress(address: string): boolean {
   return (first & 0xfe00) === 0xfc00 || (first & 0xffc0) === 0xfe80 || (first & 0xff00) === 0xff00;
 }
 
+/** True when the address points to a private or local network. Throws when the name can't be resolved. */
+export async function isPrivateHost(url: URL): Promise<boolean> {
+  // URL keeps IPv6 literals in brackets ("[::1]"); IP literals need no DNS lookup.
+  const host = url.hostname.replace(/^\[|\]$/g, '');
+  const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
+  return addresses.some((entry) => isPrivateAddress(entry.address));
+}
+
 /** Rejects URLs that aren't public http(s), so the server can't be used to reach internal hosts. */
 async function assertPublicUrl(url: URL): Promise<void> {
   if (url.protocol !== 'http:' && url.protocol !== 'https:') {
     throw new Error(`Only http and https URLs can be uploaded (got ${url.protocol}).`);
   }
-  // URL keeps IPv6 literals in brackets ("[::1]"); IP literals need no DNS lookup.
-  const host = url.hostname.replace(/^\[|\]$/g, '');
-  const addresses = isIP(host) ? [{ address: host }] : await lookup(host, { all: true });
-  if (addresses.some((entry) => isPrivateAddress(entry.address))) {
+  if (await isPrivateHost(url)) {
     throw new Error(`Refusing to download from ${url.hostname}: it resolves to a private or local address.`);
   }
 }

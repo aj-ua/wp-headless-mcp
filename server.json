@@ -3,7 +3,7 @@
   "name": "io.github.aj-ua/wp-headless-mcp",
   "title": "GoodForge Headless MCP for WordPress",
   "description": "Connect WordPress to AI: content, ACF, Yoast SEO and WooCommerce, with post edits saved as drafts.",
-  "version": "1.1.3",
+  "version": "1.1.4",
   "websiteUrl": "https://plugins.aj-ua.com/headless-mcp/",
   "repository": {
     "url": "https://github.com/aj-ua/wp-headless-mcp",
@@ -13,7 +13,7 @@
     {
       "registryType": "npm",
       "identifier": "wp-headless-mcp",
-      "version": "1.1.3",
+      "version": "1.1.4",
       "runtimeHint": "npx",
       "transport": { "type": "stdio" },
       "environmentVariables": [
@@ -21,6 +21,16 @@
           "name": "WP_URL",
           "description": "Base URL of the WordPress site, without a trailing slash",
           "isRequired": true,
+          "format": "string"
+        },
+        {
+          "name": "FRONTEND_URL",
+          "description": "Address of a separate frontend on headless sites, so links in results point visitors there",
+          "format": "string"
+        },
+        {
+          "name": "FRONTEND_PATHS",
+          "description": "JSON object of frontend paths by post type or taxonomy, for example {\"project\":\"/work/{slug}\",\"product\":null}",
           "format": "string"
         },
         {
